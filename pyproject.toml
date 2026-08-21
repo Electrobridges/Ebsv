@@ -42,9 +42,9 @@ dev = [
 ebsv = "ebsv.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/danieladm/ebsv"
-Repository = "https://github.com/danieladm/ebsv"
-Issues = "https://github.com/danieladm/ebsv/issues"
+Homepage = "https://github.com/Electrobridges/Ebsv"
+Repository = "https://github.com/Electrobridges/Ebsv"
+Issues = "https://github.com/Electrobridges/Ebsv/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -4,7 +4,7 @@
 
 **Visor de imágenes ultrarrápido, minimalista y acelerado por GPU desarrollado por Daniel Puentes (ElectroBridges) para Arch Linux y entornos Wayland (Hyprland).**
 
-[![CI](https://github.com/danieladm/ebsv/actions/workflows/ci.yml/badge.svg)](https://github.com/danieladm/ebsv/actions/workflows/ci.yml)
+[![CI](https://github.com/Electrobridges/Ebsv/actions/workflows/ci.yml/badge.svg)](https://github.com/Electrobridges/Ebsv/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-brightgreen.svg)](https://www.python.org/)
 [![Wayland Ready](https://img.shields.io/badge/Wayland-Native-cyan.svg)](https://wayland.freedesktop.org/)
@@ -63,7 +63,7 @@
 Clona el repositorio y ejecuta el script de instalación automática:
 
 ```bash
-git clone https://github.com/danieladm/ebsv.git
+git clone https://github.com/Electrobridges/Ebsv.git
 cd ebsv
 ./install.sh
 ```
@@ -80,7 +80,7 @@ El script se encarga de:
 ### Método 2: Arch Linux (PKGBUILD)
 
 ```bash
-git clone https://github.com/danieladm/ebsv.git
+git clone https://github.com/Electrobridges/Ebsv.git
 cd ebsv
 makepkg -si
 ```

@@ -4,7 +4,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc="ElectroBridges Solution Visor (EBSV) - Fast, lightweight image viewer for Arch Linux and Wayland"
 arch=('any')
-url="https://github.com/danieladm/ebsv"
+url="https://github.com/Electrobridges/Ebsv"
 license=('MIT')
 depends=('python' 'python-pyqt6' 'python-pillow' 'python-send2trash' 'qt6-wayland' 'qt6-svg' 'qt6-imageformats')
 makedepends=('git' 'python-build' 'python-installer' 'python-wheel' 'python-setuptools')
@@ -13,7 +13,7 @@ optdepends=(
 )
 provides=('ebsv')
 conflicts=('ebsv')
-source=("git+https://github.com/danieladm/ebsv.git")
+source=("git+https://github.com/Electrobridges/Ebsv.git")
 sha256sums=('SKIP')
 
 pkgver() {
