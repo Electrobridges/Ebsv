@@ -3,8 +3,8 @@ Constants and configuration defaults for EBSV.
 """
 
 APP_NAME = "EBSV"
-APP_TITLE = "EBSV - Easy & Blazing Simple Viewer"
-APP_ID = "com.github.danieladm.ebsv"
+APP_TITLE = "EBSV - ElectroBridges Solution Visor"
+APP_ID = "com.electrobridges.ebsv"
 
 # Supported image extensions (lowercase)
 SUPPORTED_EXTENSIONS = {

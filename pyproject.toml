@@ -5,9 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ebsv"
 version = "0.1.0"
-description = "Easy & Blazing Simple Viewer - Fast, lightweight image viewer for Arch Linux and Wayland (Hyprland)."
+description = "ElectroBridges Solution Visor (EBSV) - Fast, lightweight image viewer for Arch Linux and Wayland (Hyprland)."
 readme = "README.md"
-authors = [{ name = "danieladm" }]
+authors = [{ name = "Daniel Puentes (ElectroBridges)", email = "alejodaniel378@gmail.com" }]
 license = { text = "MIT" }
 requires-python = ">=3.10"
 keywords = ["image-viewer", "wayland", "hyprland", "pyqt6", "arch-linux", "fast", "minimalist"]

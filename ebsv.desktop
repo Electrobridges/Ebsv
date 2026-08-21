@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=EBSV
-GenericName=Image Viewer
-Comment=Easy & Blazing Simple Viewer for Linux and Wayland
+GenericName=ElectroBridges Solution Visor
+Comment=ElectroBridges Solution Visor (EBSV) - Visor de imágenes para Linux y Wayland
 Exec=ebsv %U
 Icon=ebsv
 Terminal=false

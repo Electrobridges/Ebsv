@@ -207,9 +207,10 @@ class AboutDialog(QDialog):
 
         # Subtitle
         desc_lbl = QLabel(
-            "<b>Easy & Blazing Simple Viewer</b><br>"
+            "<b>ElectroBridges Solution Visor</b><br>"
             "Visor de imágenes ultrarrápido, minimalista y acelerado por GPU "
-            "optimizado para Arch Linux y entornos Wayland (Hyprland)."
+            "optimizado para Arch Linux y entornos Wayland (Hyprland).<br><br>"
+            "Desarrollado por <b>Daniel Puentes</b> (<i>ElectroBridges</i>)."
         )
         desc_lbl.setTextFormat(Qt.TextFormat.RichText)
         desc_lbl.setWordWrap(True)
@@ -221,7 +222,7 @@ class AboutDialog(QDialog):
             "• Backend: PyQt6 + OpenGL QGraphicsView<br>"
             "• Decodificador: QImageReader & Pillow (PIL)<br>"
             "• Portapapeles Wayland nativo (wl-clipboard)<br>"
-            "• Licencia: MIT"
+            "• Licencia: MIT • Copyright © 2026 Daniel Puentes"
         )
         specs_lbl.setTextFormat(Qt.TextFormat.RichText)
         specs_lbl.setStyleSheet(f"color: {HUD_ACCENT_COLOR}; font-size: 12px; padding: 4px 0;")

@@ -1,8 +1,8 @@
-# Maintainer: danieladm <danieladm@users.noreply.github.com>
+# Maintainer: Daniel Puentes (ElectroBridges) <alejodaniel378@gmail.com>
 pkgname=ebsv-git
 pkgver=0.1.0
 pkgrel=1
-pkgdesc="Easy & Blazing Simple Viewer - Fast, lightweight image viewer for Arch Linux and Wayland"
+pkgdesc="ElectroBridges Solution Visor (EBSV) - Fast, lightweight image viewer for Arch Linux and Wayland"
 arch=('any')
 url="https://github.com/danieladm/ebsv"
 license=('MIT')

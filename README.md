@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🖼️ EBSV (Easy & Blazing Simple Viewer)
+# 🖼️ EBSV (ElectroBridges Solution Visor)
 
-**Visor de imágenes ultrarrápido, minimalista y acelerado por GPU para Arch Linux y entornos Wayland (Hyprland).**
+**Visor de imágenes ultrarrápido, minimalista y acelerado por GPU desarrollado por Daniel Puentes (ElectroBridges) para Arch Linux y entornos Wayland (Hyprland).**
 
 [![CI](https://github.com/danieladm/ebsv/actions/workflows/ci.yml/badge.svg)](https://github.com/danieladm/ebsv/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
@@ -167,4 +167,4 @@ pytest -v
 
 ## 📄 Licencia
 
-Este proyecto está bajo la licencia [MIT](LICENSE).
+Este proyecto está bajo la licencia [MIT](LICENSE) © 2026 **Daniel Puentes (ElectroBridges)**.

@@ -1,6 +1,6 @@
 # 🖼️ EBSV - Plan de Desarrollo y Arquitectura
 
-**EBSV** (*Easy & Blazing Simple Viewer*) es un visor de imágenes ligero, minimalista y ultra-rápido diseñado específicamente para un flujo de trabajo ágil en **Arch Linux + Hyprland (Wayland)**.
+**EBSV** (*ElectroBridges Solution Visor*) es un visor de imágenes ligero, minimalista y ultra-rápido diseñado específicamente para un flujo de trabajo ágil en **Arch Linux + Hyprland (Wayland)** por **Daniel Puentes (ElectroBridges)**.
 
 ---
 

@@ -2,7 +2,8 @@
 set -e
 
 # ==============================================================================
-# 🖼️ EBSV (Easy & Blazing Simple Viewer) - Installation Script
+# 🖼️ EBSV (ElectroBridges Solution Visor) - Installation Script
+# Desarrollado por Daniel Puentes (ElectroBridges)
 # ==============================================================================
 
 # Colors
@@ -23,9 +24,10 @@ ICONS_SCALABLE="${INSTALL_PREFIX}/share/icons/hicolor/scalable/apps"
 ICONS_256="${INSTALL_PREFIX}/share/icons/hicolor/256x256/apps"
 
 echo -e "${CLR_CYAN}${CLR_BOLD}"
-echo "============================================================"
-echo "    🖼️  Instalador de EBSV (Easy & Blazing Simple Viewer)  "
-echo "============================================================"
+echo "======================================================================"
+echo "    🖼️  EBSV (ElectroBridges Solution Visor) - Instalador          "
+echo "    Desarrollado por Daniel Puentes (ElectroBridges)                  "
+echo "======================================================================"
 echo -e "${CLR_RESET}"
 
 # 1. Check Python
@@ -47,7 +49,7 @@ echo -e "   ${CLR_GREEN}✓${CLR_RESET} Directorios listos en ${INSTALL_PREFIX}"
 echo -e "${CLR_BOLD}📦 [3/5] Instalando dependencias y EBSV...${CLR_RESET}"
 if command -v uv >/dev/null 2>&1; then
     echo -e "   ⚡ Usando ${CLR_CYAN}uv${CLR_RESET} para instalación ultrarrápida..."
-    uv venv "${VENV_DIR}" --quiet
+    uv venv "${VENV_DIR}" --allow-existing --quiet
     uv pip install --python "${VENV_DIR}/bin/python" "${SCRIPT_DIR}" --quiet
 else
     echo -e "   ⚙️ Usando ${CLR_CYAN}python3 -m venv${CLR_RESET} y pip..."
@@ -61,7 +63,7 @@ echo -e "   ${CLR_GREEN}✓${CLR_RESET} Paquete EBSV instalado en ${VENV_DIR}"
 echo -e "${CLR_BOLD}🚀 [4/5] Creando ejecutable en ${BIN_DIR}/ebsv...${CLR_RESET}"
 cat << 'LAUNCHER_EOF' > "${BIN_DIR}/ebsv"
 #!/usr/bin/env bash
-# EBSV system launcher
+# ElectroBridges Solution Visor (EBSV) launcher
 
 VENV_PYTHON="${HOME}/.local/share/ebsv/venv/bin/python"
 
@@ -81,9 +83,13 @@ LAUNCHER_EOF
 chmod +x "${BIN_DIR}/ebsv"
 echo -e "   ${CLR_GREEN}✓${CLR_RESET} Ejecutable listo: ${BIN_DIR}/ebsv"
 
-# 5. Install desktop entry and icons
-echo -e "${CLR_BOLD}🎨 [5/5] Integrando en el escritorio (iconos y .desktop)...${CLR_RESET}"
-cp "${SCRIPT_DIR}/ebsv.desktop" "${APPS_DIR}/ebsv.desktop"
+# 5. Install desktop entry with absolute Exec path and icons
+echo -e "${CLR_BOLD}🎨 [5/5] Integrando en el escritorio y asociando como visor predeterminado...${CLR_RESET}"
+
+# Create desktop file with full path to binary so GUI file managers can always find it
+sed "s|^Exec=.*|Exec=${BIN_DIR}/ebsv %U|" "${SCRIPT_DIR}/ebsv.desktop" > "${APPS_DIR}/ebsv.desktop"
+chmod +x "${APPS_DIR}/ebsv.desktop"
+
 if [[ -f "${SCRIPT_DIR}/assets/ebsv.svg" ]]; then
     cp "${SCRIPT_DIR}/assets/ebsv.svg" "${ICONS_SCALABLE}/ebsv.svg"
 fi
@@ -97,6 +103,32 @@ fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -q -t -f "${INSTALL_PREFIX}/share/icons/hicolor" >/dev/null 2>&1 || true
 fi
+
+# Set EBSV as default viewer for all standard image formats
+if command -v xdg-mime >/dev/null 2>&1; then
+    IMAGE_MIMES=(
+        "image/png"
+        "image/jpeg"
+        "image/jpg"
+        "image/webp"
+        "image/gif"
+        "image/bmp"
+        "image/svg+xml"
+        "image/tiff"
+        "image/avif"
+        "image/heic"
+        "image/heif"
+        "image/jxl"
+        "image/x-portable-pixmap"
+        "image/x-portable-bitmap"
+        "image/x-portable-graymap"
+    )
+    for mime in "${IMAGE_MIMES[@]}"; do
+        xdg-mime default ebsv.desktop "$mime" >/dev/null 2>&1 || true
+    done
+    echo -e "   ${CLR_GREEN}✓${CLR_RESET} EBSV establecido como visor predeterminado para imágenes."
+fi
+
 echo -e "   ${CLR_GREEN}✓${CLR_RESET} Entrada de escritorio e iconos registrados."
 
 # Check PATH
@@ -106,6 +138,5 @@ if [[ ":$PATH:" != *":${BIN_DIR}:"* ]]; then
     echo -e "   ${CLR_CYAN}export PATH=\"\$HOME/.local/bin:\$PATH\"${CLR_RESET}"
 fi
 
-echo -e "\n${CLR_GREEN}${CLR_BOLD}✨ ¡Instalación completada con éxito! ✨${CLR_RESET}"
-echo -e "Ahora puedes abrir cualquier imagen con:"
-echo -e "  ${CLR_CYAN}ebsv /ruta/a/imagen.png${CLR_RESET}\n"
+echo -e "\n${CLR_GREEN}${CLR_BOLD}✨ ¡Instalación y configuración completada con éxito! ✨${CLR_RESET}"
+echo -e "Ahora cualquier imagen abierta desde tu gestor de archivos o terminal se abrirá con EBSV."
