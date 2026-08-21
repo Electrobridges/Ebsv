@@ -16,9 +16,8 @@
 
 ## Capturas de Pantalla
 
-<!-- Puedes colocar tus capturas en docs/screenshots/ y enlazarlas aquí -->
 <div align="center">
-  <img src="docs/screenshots/preview.png" alt="EBSV Preview" width="850"/>
+  <img src="docs/screenshots/image.png" alt="EBSV Preview" width="850"/>
 </div>
 
 ---
