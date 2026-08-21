@@ -44,6 +44,7 @@ from ebsv.utils import (
     is_supported_image,
     natural_sort_key,
     get_image_filter_string,
+    get_app_icon,
 )
 
 
@@ -106,6 +107,7 @@ class MainWindow(QMainWindow):
         super().__init__()
 
         self.setWindowTitle(APP_TITLE)
+        self.setWindowIcon(get_app_icon())
         self.resize(1000, 700)
         self.setMinimumSize(360, 260)
         self.setAcceptDrops(True)

@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import QApplication
 from ebsv import __version__, __app_name__
 from ebsv.constants import APP_TITLE, APP_ID
 from ebsv.window import MainWindow
+from ebsv.utils import get_app_icon
 
 
 def parse_args(args=None):
@@ -80,6 +81,7 @@ def main():
     app.setApplicationName(__app_name__)
     app.setApplicationDisplayName(APP_TITLE)
     app.setDesktopFileName(APP_ID)
+    app.setWindowIcon(get_app_icon())
 
     window = MainWindow(initial_path=target_path, enable_opengl=not args.no_gpu)
 

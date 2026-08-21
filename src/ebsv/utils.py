@@ -81,3 +81,30 @@ def get_image_filter_string() -> str:
         "Todos los archivos (*.*)"
     )
 
+
+def get_app_icon():
+    """
+    Returns the QIcon for EBSV, checking system theme and packaged assets.
+    """
+    from PyQt6.QtGui import QIcon
+
+    # Try icon from theme
+    icon = QIcon.fromTheme("ebsv")
+    if not icon.isNull():
+        return icon
+
+    # Try packaged assets
+    possible_paths = [
+        Path(__file__).resolve().parent.parent.parent / "assets" / "ebsv.svg",
+        Path(__file__).resolve().parent.parent.parent / "assets" / "ebsv.png",
+        Path(__file__).resolve().parent / "assets" / "ebsv.svg",
+        Path(__file__).resolve().parent / "assets" / "ebsv.png",
+        Path("/usr/share/icons/hicolor/scalable/apps/ebsv.svg"),
+        Path.home() / ".local/share/icons/hicolor/scalable/apps/ebsv.svg",
+    ]
+    for p in possible_paths:
+        if p.is_file():
+            return QIcon(str(p))
+
+    return QIcon()
+

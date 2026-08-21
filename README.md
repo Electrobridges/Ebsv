@@ -1,109 +1,118 @@
+<div align="center">
+
 # 🖼️ EBSV (Easy & Blazing Simple Viewer)
 
-**EBSV** es un visor de imágenes ultrarrápido, minimalista y ligero diseñado específicamente para **Arch Linux** y entornos Wayland (**Hyprland**).
+**Visor de imágenes ultrarrápido, minimalista y acelerado por GPU para Arch Linux y entornos Wayland (Hyprland).**
 
-Construido con **Python + PyQt6** y aceleración por GPU (OpenGL viewport), ofrece una experiencia fluida sin latencia para navegación, zoom a la posición del cursor, soporte para GIFs/animaciones y control mediante atajos estilo Vim.
+[![CI](https://github.com/danieladm/ebsv/actions/workflows/ci.yml/badge.svg)](https://github.com/danieladm/ebsv/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-brightgreen.svg)](https://www.python.org/)
+[![Wayland Ready](https://img.shields.io/badge/Wayland-Native-cyan.svg)](https://wayland.freedesktop.org/)
+[![Arch Linux](https://img.shields.io/badge/Arch%20Linux-Hyprland-1793d1.svg)](https://archlinux.org/)
+
+</div>
 
 ---
 
 ## ✨ Características Principales
 
-* ⚡ **Inicio Instantáneo y Aceleración por GPU**: Renderizado mediante `QGraphicsView` con backend OpenGL.
-* 🧭 **Navegación Fluida**: Ordenación natural de archivos (`img1`, `img2`, `img10`), precarga en segundo plano en hilos secundarios.
-* 🔍 **Zoom Inteligente**: Zoom suave centrado en la posición exacta del cursor con rueda o teclado.
-* 🔄 **Transformaciones al Vuelo**: Rotación en 90° (`r`/`R`), espejo horizontal (`m`) y vertical (`v`).
+* ⚡ **Ultra Rápido y Acelerado por GPU**: Renderizado fluido a 60/120+ FPS mediante `QGraphicsView` con backend OpenGL.
+* 🧭 **Navegación Intuitiva**: Ordenación natural de archivos (`img1`, `img2`, `img10`) y precarga multihilo en segundo plano para transiciones instantáneas.
+* 🔍 **Zoom Inteligente al Cursor**: Zoom suave centrado en la posición exacta del cursor con rueda o teclado.
+* 📋 **Barra de Menú Moderna (Tema Oscuro Nord)**: Acceso rápido a todas las opciones (`Ctrl+M` para mostrar/ocultar).
+* 🔄 **Transformaciones al Vuelo**: Rotación en 90° (`r`/`R`), espejo horizontal (`m`) y volteo vertical (`v`).
 * 🎞️ **Soporte de Animaciones**: Reproducción y pausa de GIFs animados y WebP con la barra espaciadora (`Espacio` / `p`).
 * 📋 **Integración Wayland**: Copia instantánea al portapapeles nativo con `wl-copy` / Qt (`y` o `Ctrl+C`).
-* 🗑️ **Gestión de Archivos**: Eliminación / envío a la papelera seguro con `d` o `Supr`.
+* 🗑️ **Gestión de Archivos**: Eliminación segura / envío a la papelera con `d` o `Supr`.
 * 💡 **HUD Minimalista**: Overlay discreto con información de archivo, índice, resolución, tamaño y nivel de zoom (`i`).
+* 🪟 **Integración con Hyprland**: Reglas de ventana flotante centrada preconfiguradas.
 
 ---
 
-## ⌨️ Tabla de Atajos de Teclado
+## ⌨️ Tabla de Atajos de Teclado y Ratón
 
-| Acción | Atajos |
-| :--- | :--- |
-| **Siguiente imagen** | `l`, `→`, `j`, `↓`, `PageDown` |
-| **Imagen anterior** | `h`, `←`, `k`, `↑`, `PageUp`, `Backspace` |
-| **Primera / Última** | `g` / `Home` (primera), `G` / `End` (última) |
-| **Zoom In / Out** | `+` / `-`, `Rueda del ratón` |
-| **Ajustar a ventana** | `0`, `w` |
-| **Escala 1:1 (100%)** | `1` |
-| **Arrastrar (Pan)** | Clic izquierdo o central sostenido y arrastrar |
-| **Rotar 90°** | `r` (Horario), `R` (Antihorario) |
-| **Espejo / Volteo** | `m` (Horizontal), `v` (Vertical) |
-| **Pausar / Reanudar GIF** | `p` o `Espacio` (si es GIF) |
-| **Copiar al portapapeles**| `y`, `Ctrl + C` |
-| **Mover a la papelera** | `d`, `Delete` |
-| **Mostrar / Ocultar HUD**| `i` |
-| **Mostrar / Ocultar Menú**| `Ctrl + M` |
-| **Abrir imagen / carpeta**| `Ctrl + O` / `Ctrl + Shift + O` |
-| **Guardar copia como...** | `Ctrl + S` |
-| **Presentación (Slideshow)**| `F5` |
-| **Ayuda (Atajos)** | `F1` o `?` |
-| **Pantalla completa** | `f`, `F11` |
-| **Salir** | `q`, `Escape`, `Ctrl + Q` |
+| Categoría | Acción | Atajos |
+| :--- | :--- | :--- |
+| **Navegación** | Siguiente imagen | `l`, `→`, `j`, `↓`, `PageDown` |
+| | Imagen anterior | `h`, `←`, `k`, `↑`, `PageUp`, `Backspace` |
+| | Primera / Última imagen | `g` / `Home` (primera), `G` / `End` (última) |
+| | Presentación (Slideshow) | `F5` |
+| **Zoom y Vista** | Zoom In / Out | `+` / `-`, `Rueda del ratón`, `Ctrl + Rueda` |
+| | Ajustar a ventana | `0`, `w` |
+| | Tamaño original (100% 1:1)| `1` |
+| | Arrastrar imagen (Pan) | Clic izquierdo o central sostenido y arrastrar |
+| | Pantalla completa | `f`, `F11` |
+| | Mostrar / Ocultar HUD | `i` |
+| | Mostrar / Ocultar Menú | `Ctrl + M` |
+| **Transformaciones** | Rotar 90° horario / antihorario | `r` / `R` (Shift+r) |
+| | Espejo horizontal / vertical | `m` / `v` |
+| | Pausar / Reanudar GIF | `p` o `Espacio` (en GIFs) |
+| **Archivo y Sistema** | Abrir imagen / carpeta | `Ctrl + O` / `Ctrl + Shift + O` |
+| | Guardar copia como... | `Ctrl + S` |
+| | Copiar al portapapeles | `y`, `Ctrl + C` |
+| | Mover a la papelera | `d`, `Delete` |
+| | Ayuda (Lista de atajos) | `F1` o `?` |
+| | Salir | `q`, `Escape`, `Ctrl + Q` |
 
 ---
 
-## 🚀 Instalación y Uso
+## 🚀 Instalación
 
-### 1. Dependencias y Entorno
+### Método 1: Instalador Rápido (Recomendado)
 
-Puedes instalar y ejecutar EBSV directamente usando `uv` o `pip`:
-
-```bash
-# Con uv (recomendado)
-uv venv .venv
-uv pip install -r requirements.txt
-
-# O con python venv estándar
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-### 2. Ejecutar
+Clona el repositorio y ejecuta el script de instalación automática:
 
 ```bash
-# Abrir una imagen
-./ebsv /ruta/a/la/imagen.png
-
-# Abrir el directorio actual
-./ebsv
-
-# Abrir en pantalla completa
-./ebsv -f /ruta/a/la/imagen.png
-
-# Modo presentación de diapositivas (cada 3 segundos)
-./ebsv -s 3 /ruta/a/la/carpeta/
+git clone https://github.com/danieladm/ebsv.git
+cd ebsv
+./install.sh
 ```
 
-### 3. Integración en el Sistema (Arch Linux / Hyprland)
+El script se encarga de:
+1. Crear un entorno virtual aislado en `~/.local/share/ebsv/venv`.
+2. Instalar el ejecutable en `~/.local/bin/ebsv`.
+3. Registrar el icono oficial y el archivo de escritorio `ebsv.desktop`.
 
-Para integrarlo en tu lanzador de aplicaciones (Rofi, Wofi, Walker, etc.) y como visor por defecto:
+> **Nota:** Asegúrate de tener `~/.local/bin` en tu variable `$PATH`.
+
+---
+
+### Método 2: Arch Linux (PKGBUILD)
 
 ```bash
-# Enlace simbólico del ejecutable en tu PATH
-mkdir -p ~/.local/bin ~/.local/share/applications
-ln -sf "$(pwd)/ebsv" ~/.local/bin/ebsv
-
-# Copiar el archivo .desktop
-cp ebsv.desktop ~/.local/share/applications/
-
-# Actualizar base de datos MIME
-update-desktop-database ~/.local/share/applications/
-
-# Establecer como visor predeterminado para imágenes
-xdg-mime default ebsv.desktop image/png image/jpeg image/webp image/gif image/bmp
+git clone https://github.com/danieladm/ebsv.git
+cd ebsv
+makepkg -si
 ```
 
-### 4. Reglas recomendadas para Hyprland (`hyprland.conf`)
+---
 
-Agrega estas reglas en tu archivo `~/.config/hypr/hyprland.conf` para que EBSV se abra flotante, centrado y con un tamaño óptimo:
+### Método 3: Con `pipx` o `pip`
+
+```bash
+# Con pipx (entorno aislado)
+pipx install .
+
+# O con pip
+pip install .
+```
+
+---
+
+## 🖥️ Integración con Arch Linux y Hyprland
+
+### 1. Establecer EBSV como visor de imágenes predeterminado
+
+```bash
+xdg-mime default ebsv.desktop image/png image/jpeg image/webp image/gif image/bmp image/svg+xml image/tiff
+```
+
+### 2. Reglas recomendadas para `hyprland.conf`
+
+Añade las siguientes líneas a tu `~/.config/hypr/hyprland.conf`:
 
 ```ini
-# Regla de ventana para EBSV
+# Ventana flotante, centrada y con tamaño ideal para EBSV
 windowrulev2 = float, class:^(ebsv)$
 windowrulev2 = center, class:^(ebsv)$
 windowrulev2 = size 1100 750, class:^(ebsv)$
@@ -111,16 +120,51 @@ windowrulev2 = size 1100 750, class:^(ebsv)$
 
 ---
 
-## 🧪 Pruebas Automatizadas
-
-Para ejecutar la suite de pruebas:
+## 📖 Modo de Uso
 
 ```bash
-PYTHONPATH=src .venv/bin/pytest -v
+# Abrir una imagen específica
+ebsv /ruta/a/la/imagen.png
+
+# Abrir todas las imágenes de un directorio
+ebsv ~/Pictures/Screenshots/
+
+# Abrir en modo pantalla completa
+ebsv -f /ruta/a/la/imagen.png
+
+# Iniciar presentación automática cambiando de foto cada 3 segundos
+ebsv -s 3 ~/Pictures/Wallpapers/
+
+# Desactivar aceleración OpenGL si se requiere renderizado por software
+ebsv --no-gpu /ruta/a/imagen.png
+```
+
+---
+
+## 🗑️ Desinstalación
+
+Para desinstalar EBSV limpiamente de tu sistema:
+
+```bash
+./uninstall.sh
+```
+
+---
+
+## 🧪 Pruebas Automatizadas
+
+Para ejecutar la suite de pruebas unitarias:
+
+```bash
+# Instalar dependencias de test
+pip install -e ".[dev]"
+
+# Ejecutar pytest
+pytest -v
 ```
 
 ---
 
 ## 📄 Licencia
 
-MIT
+Este proyecto está bajo la licencia [MIT](LICENSE).
