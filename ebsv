@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# EBSV executable wrapper
+
+# Resolve directory of this script
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Check for local virtual environment first
+if [[ -f "${SCRIPT_DIR}/.venv/bin/python3" ]]; then
+    PYTHON_EXEC="${SCRIPT_DIR}/.venv/bin/python3"
+elif command -v python3 >/dev/null 2>&1; then
+    PYTHON_EXEC="$(command -v python3)"
+else
+    echo "Error: Python 3 not found." >&2
+    exit 1
+fi
+
+export PYTHONPATH="${SCRIPT_DIR}/src:${PYTHONPATH}"
+
+# Ensure Wayland compatibility on Wayland sessions
+if [[ -n "${WAYLAND_DISPLAY}" || "${XDG_SESSION_TYPE}" == "wayland" ]]; then
+    export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland;xcb}"
+fi
+
+exec "${PYTHON_EXEC}" -m ebsv.cli "$@"

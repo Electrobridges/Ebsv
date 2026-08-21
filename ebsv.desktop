@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=EBSV
+GenericName=Image Viewer
+Comment=Easy & Blazing Simple Viewer for Linux and Wayland
+Exec=ebsv %U
+Icon=image-viewer
+Terminal=false
+Type=Application
+Categories=Graphics;Viewer;2DGraphics;RasterGraphics;
+MimeType=image/bmp;image/gif;image/jpeg;image/jpg;image/png;image/svg+xml;image/tiff;image/vnd.microsoft.icon;image/webp;image/avif;image/heic;image/heif;image/jxl;image/x-tga;image/x-portable-pixmap;image/x-portable-bitmap;image/x-portable-graymap;
+Keywords=image;viewer;picture;photo;graphics;hyprland;wayland;
+StartupWMClass=ebsv
