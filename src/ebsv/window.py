@@ -1,5 +1,6 @@
 """
-Main Application Window for EBSV.
+Main Application Window for EBSV with responsive menu bar, viewport, HUD,
+shortcuts and Wayland integration.
 """
 
 from __future__ import annotations
@@ -8,14 +9,23 @@ import subprocess
 from pathlib import Path
 from typing import List, Optional
 
-from PyQt6.QtCore import Qt, QUrl
-from PyQt6.QtGui import QKeySequence, QShortcut, QDragEnterEvent, QDropEvent, QImage
+from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import (
+    QKeySequence,
+    QShortcut,
+    QDragEnterEvent,
+    QDropEvent,
+    QImage,
+    QAction,
+    QIcon,
+)
 from PyQt6.QtWidgets import (
     QMainWindow,
     QWidget,
-    QStackedLayout,
     QApplication,
-    QMessageBox,
+    QFileDialog,
+    QMenuBar,
+    QMenu,
 )
 
 try:
@@ -28,12 +38,68 @@ from ebsv.constants import APP_NAME, APP_TITLE, APP_ID, SUPPORTED_EXTENSIONS
 from ebsv.image_loader import ImageLoader, ImageMetadata
 from ebsv.viewer import ImageViewer
 from ebsv.hud import HudOverlay, ToastNotification
-from ebsv.utils import scan_images_in_directory, is_supported_image, natural_sort_key
+from ebsv.dialogs import ShortcutsDialog, AboutDialog
+from ebsv.utils import (
+    scan_images_in_directory,
+    is_supported_image,
+    natural_sort_key,
+    get_image_filter_string,
+)
+
+
+MENU_BAR_STYLESHEET = """
+    QMenuBar {
+        background-color: #16181e;
+        color: #ECEFF4;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        padding: 3px 6px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    QMenuBar::item {
+        background-color: transparent;
+        padding: 4px 10px;
+        border-radius: 4px;
+    }
+    QMenuBar::item:selected {
+        background-color: #2e3440;
+        color: #88C0D0;
+    }
+    QMenuBar::item:pressed {
+        background-color: #3b4252;
+    }
+    QMenu {
+        background-color: #1c1f26;
+        color: #ECEFF4;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        padding: 5px 0px;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+    }
+    QMenu::item {
+        padding: 6px 26px 6px 20px;
+        border-radius: 4px;
+        margin: 2px 4px;
+    }
+    QMenu::item:selected {
+        background-color: #3b4252;
+        color: #88C0D0;
+    }
+    QMenu::separator {
+        height: 1px;
+        background-color: rgba(255, 255, 255, 0.1);
+        margin: 4px 8px;
+    }
+    QMenu::icon {
+        padding-left: 6px;
+    }
+"""
 
 
 class MainWindow(QMainWindow):
     """
-    Main EBSV window integrating viewport, HUD, image navigation, shortcuts and Wayland clipboard.
+    Main EBSV window integrating viewport, menu bar, HUD, shortcuts and Wayland clipboard.
     """
 
     def __init__(self, initial_path: Optional[Path] = None, enable_opengl: bool = True):
@@ -41,13 +107,17 @@ class MainWindow(QMainWindow):
 
         self.setWindowTitle(APP_TITLE)
         self.resize(1000, 700)
-        self.setMinimumSize(320, 240)
+        self.setMinimumSize(360, 260)
         self.setAcceptDrops(True)
 
         # Image state
         self.images: List[Path] = []
         self.current_index: int = -1
         self.current_meta: Optional[ImageMetadata] = None
+
+        # Slideshow timer
+        self._slideshow_timer: Optional[QTimer] = None
+        self._was_menubar_visible_before_fullscreen: bool = True
 
         # Core components
         self.loader = ImageLoader(self)
@@ -58,6 +128,7 @@ class MainWindow(QMainWindow):
         self.toast = ToastNotification(self)
 
         self._setup_layout()
+        self._setup_menubar()
         self._setup_connections()
         self._setup_shortcuts()
 
@@ -65,49 +136,297 @@ class MainWindow(QMainWindow):
             self.load_target(initial_path)
 
     def _setup_layout(self):
-        # Set viewer as central widget
         self.setCentralWidget(self.viewer)
+
+    def _setup_menubar(self):
+        menubar = self.menuBar()
+        menubar.setStyleSheet(MENU_BAR_STYLESHEET)
+
+        # ── 1. Menú Archivo ──────────────────────────────────────
+        menu_file = menubar.addMenu("&Archivo")
+
+        act_open_file = QAction("📂  Abrir imagen...", self)
+        act_open_file.setShortcut(QKeySequence.StandardKey.Open)  # Ctrl+O
+        act_open_file.triggered.connect(self.open_file_dialog)
+        menu_file.addAction(act_open_file)
+
+        act_open_folder = QAction("📁  Abrir carpeta...", self)
+        act_open_folder.setShortcut(QKeySequence("Ctrl+Shift+O"))
+        act_open_folder.triggered.connect(self.open_folder_dialog)
+        menu_file.addAction(act_open_folder)
+
+        act_save_as = QAction("💾  Guardar copia como...", self)
+        act_save_as.setShortcut(QKeySequence.StandardKey.SaveAs)  # Ctrl+Shift+S / Ctrl+S
+        act_save_as.triggered.connect(self.save_file_as_dialog)
+        menu_file.addAction(act_save_as)
+
+        menu_file.addSeparator()
+
+        act_copy = QAction("📋  Copiar al portapapeles", self)
+        act_copy.setShortcut(QKeySequence.StandardKey.Copy)  # Ctrl+C
+        act_copy.triggered.connect(self.copy_to_clipboard)
+        menu_file.addAction(act_copy)
+
+        act_delete = QAction("🗑️  Mover a la papelera", self)
+        act_delete.setShortcut(QKeySequence.StandardKey.Delete)  # Delete
+        act_delete.triggered.connect(self.delete_current_image)
+        menu_file.addAction(act_delete)
+
+        menu_file.addSeparator()
+
+        act_exit = QAction("❌  Salir", self)
+        act_exit.setShortcut(QKeySequence("Ctrl+Q"))
+        act_exit.triggered.connect(self.close)
+        menu_file.addAction(act_exit)
+
+        # ── 2. Menú Ver ──────────────────────────────────────────
+        menu_view = menubar.addMenu("&Ver")
+
+        act_fullscreen = QAction("🔲  Pantalla completa", self)
+        act_fullscreen.setShortcut(QKeySequence("F11"))
+        act_fullscreen.triggered.connect(self.toggle_fullscreen)
+        menu_view.addAction(act_fullscreen)
+
+        menu_view.addSeparator()
+
+        act_fit = QAction("📐  Ajustar a ventana", self)
+        act_fit.setShortcut(QKeySequence("0"))
+        act_fit.triggered.connect(self._fit_and_notify)
+        menu_view.addAction(act_fit)
+
+        act_actual_size = QAction("🔍  Tamaño original (100%)", self)
+        act_actual_size.setShortcut(QKeySequence("1"))
+        act_actual_size.triggered.connect(self._actual_size_and_notify)
+        menu_view.addAction(act_actual_size)
+
+        act_zoom_in = QAction("➕  Acercar (Zoom In)", self)
+        act_zoom_in.setShortcut(QKeySequence("Ctrl+="))
+        act_zoom_in.triggered.connect(lambda: self.viewer.zoom_in())
+        menu_view.addAction(act_zoom_in)
+
+        act_zoom_out = QAction("➖  Alejar (Zoom Out)", self)
+        act_zoom_out.setShortcut(QKeySequence("Ctrl+-"))
+        act_zoom_out.triggered.connect(lambda: self.viewer.zoom_out())
+        menu_view.addAction(act_zoom_out)
+
+        menu_view.addSeparator()
+
+        act_toggle_hud = QAction("ℹ️  Mostrar / Ocultar HUD", self)
+        act_toggle_hud.setShortcut(QKeySequence("i"))
+        act_toggle_hud.triggered.connect(self._toggle_hud)
+        menu_view.addAction(act_toggle_hud)
+
+        act_toggle_menu = QAction("☰  Mostrar / Ocultar barra de menú", self)
+        act_toggle_menu.setShortcut(QKeySequence("Ctrl+M"))
+        act_toggle_menu.triggered.connect(self.toggle_menubar)
+        menu_view.addAction(act_toggle_menu)
+
+        # ── 3. Menú Imagen ───────────────────────────────────────
+        menu_image = menubar.addMenu("&Imagen")
+
+        act_rot_cw = QAction("↻  Rotar 90° en sentido horario", self)
+        act_rot_cw.setShortcut(QKeySequence("r"))
+        act_rot_cw.triggered.connect(self.viewer.rotate_cw)
+        menu_image.addAction(act_rot_cw)
+
+        act_rot_ccw = QAction("↺  Rotar 90° en sentido antihorario", self)
+        act_rot_ccw.setShortcut(QKeySequence("R"))
+        act_rot_ccw.triggered.connect(self.viewer.rotate_ccw)
+        menu_image.addAction(act_rot_ccw)
+
+        act_flip_h = QAction("⇄  Volteo horizontal (Espejo)", self)
+        act_flip_h.setShortcut(QKeySequence("m"))
+        act_flip_h.triggered.connect(self.viewer.flip_horizontal)
+        menu_image.addAction(act_flip_h)
+
+        act_flip_v = QAction("⇅  Volteo vertical", self)
+        act_flip_v.setShortcut(QKeySequence("v"))
+        act_flip_v.triggered.connect(self.viewer.flip_vertical)
+        menu_image.addAction(act_flip_v)
+
+        act_reset_trans = QAction("🔄  Restablecer orientación", self)
+        act_reset_trans.triggered.connect(self.viewer.reset_transforms)
+        menu_image.addAction(act_reset_trans)
+
+        menu_image.addSeparator()
+
+        act_toggle_anim = QAction("⏯️  Pausar / Reanudar animación", self)
+        act_toggle_anim.setShortcut(QKeySequence("p"))
+        act_toggle_anim.triggered.connect(self._toggle_animation)
+        menu_image.addAction(act_toggle_anim)
+
+        # ── 4. Menú Navegación ───────────────────────────────────
+        menu_nav = menubar.addMenu("&Navegación")
+
+        act_next = QAction("➡️  Siguiente imagen", self)
+        act_next.setShortcut(QKeySequence("Right"))
+        act_next.triggered.connect(self.next_image)
+        menu_nav.addAction(act_next)
+
+        act_prev = QAction("⬅️  Imagen anterior", self)
+        act_prev.setShortcut(QKeySequence("Left"))
+        act_prev.triggered.connect(self.prev_image)
+        menu_nav.addAction(act_prev)
+
+        act_first = QAction("⏮️  Primera imagen", self)
+        act_first.setShortcut(QKeySequence("Home"))
+        act_first.triggered.connect(self.first_image)
+        menu_nav.addAction(act_first)
+
+        act_last = QAction("⏭️  Última imagen", self)
+        act_last.setShortcut(QKeySequence("End"))
+        act_last.triggered.connect(self.last_image)
+        menu_nav.addAction(act_last)
+
+        menu_nav.addSeparator()
+
+        act_slideshow = QAction("⏱️  Iniciar / Detener presentación", self)
+        act_slideshow.setShortcut(QKeySequence("F5"))
+        act_slideshow.triggered.connect(self.toggle_slideshow)
+        menu_nav.addAction(act_slideshow)
+
+        # ── 5. Menú Ayuda ────────────────────────────────────────
+        menu_help = menubar.addMenu("A&yuda")
+
+        act_shortcuts = QAction("⌨️  Atajos de teclado...", self)
+        act_shortcuts.setShortcut(QKeySequence("F1"))
+        act_shortcuts.triggered.connect(self.show_shortcuts_dialog)
+        menu_help.addAction(act_shortcuts)
+
+        menu_help.addSeparator()
+
+        act_about = QAction("ℹ️  Acerca de EBSV...", self)
+        act_about.triggered.connect(self.show_about_dialog)
+        menu_help.addAction(act_about)
 
     def _setup_connections(self):
         self.viewer.zoom_changed.connect(self._on_zoom_changed)
         self.viewer.transform_changed.connect(self._on_transform_changed)
 
     def _setup_shortcuts(self):
-        # Navigation shortcuts
-        self._bind_keys(["l", "Right", "Page_Down", "j", "Down"], self.next_image)
-        self._bind_keys(["h", "Left", "Page_Up", "k", "Up", "BackSpace"], self.prev_image)
-        self._bind_keys(["g", "Home"], self.first_image)
-        self._bind_keys(["G", "End"], self.last_image)
+        # Vim & extra navigation shortcuts
+        self._bind_keys(["l", "Page_Down", "j", "Down"], self.next_image)
+        self._bind_keys(["h", "Page_Up", "k", "Up", "BackSpace"], self.prev_image)
+        self._bind_keys(["g"], self.first_image)
+        self._bind_keys(["G"], self.last_image)
 
-        # Zoom & Fit
+        # Zoom & Fit shortcuts
         self._bind_keys(["+", "=", "Keypad_+"], lambda: self.viewer.zoom_in())
         self._bind_keys(["-", "_", "Keypad_-"], lambda: self.viewer.zoom_out())
-        self._bind_keys(["0", "w"], self._fit_and_notify)
-        self._bind_keys(["1"], self._actual_size_and_notify)
+        self._bind_keys(["w"], self._fit_and_notify)
 
-        # Transformations
-        self._bind_keys(["r"], self.viewer.rotate_cw)
-        self._bind_keys(["R"], self.viewer.rotate_ccw)
-        self._bind_keys(["m"], self.viewer.flip_horizontal)
-        self._bind_keys(["v"], self.viewer.flip_vertical)
-
-        # HUD & Info
-        self._bind_keys(["i"], self._toggle_hud)
-
-        # Actions
-        self._bind_keys(["y", "Ctrl+C"], self.copy_to_clipboard)
-        self._bind_keys(["d", "Delete"], self.delete_current_image)
-        self._bind_keys(["p"], self._toggle_animation)
+        # Actions & Shortcuts
+        self._bind_keys(["y"], self.copy_to_clipboard)
+        self._bind_keys(["d"], self.delete_current_image)
         self._bind_keys(["Space"], self._on_space_pressed)
-
-        # Window controls
-        self._bind_keys(["f", "F11"], self.toggle_fullscreen)
+        self._bind_keys(["f"], self.toggle_fullscreen)
         self._bind_keys(["q", "Escape"], self.close)
+        self._bind_keys(["?"], self.show_shortcuts_dialog)
 
     def _bind_keys(self, keys: list[str], callback):
         for key in keys:
             sc = QShortcut(QKeySequence(key), self)
             sc.activated.connect(callback)
+
+    # --- Dialog & Menu Actions ---
+
+    def open_file_dialog(self):
+        """
+        Open a file chooser dialog to pick a single image.
+        """
+        start_dir = (
+            str(self.images[self.current_index].parent)
+            if self.images and 0 <= self.current_index < len(self.images)
+            else str(Path.home())
+        )
+        file_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Abrir imagen",
+            start_dir,
+            get_image_filter_string(),
+        )
+        if file_path:
+            self.load_target(Path(file_path))
+
+    def open_folder_dialog(self):
+        """
+        Open a folder chooser dialog to browse all images in a directory.
+        """
+        start_dir = (
+            str(self.images[self.current_index].parent)
+            if self.images and 0 <= self.current_index < len(self.images)
+            else str(Path.home())
+        )
+        dir_path = QFileDialog.getExistingDirectory(
+            self,
+            "Abrir carpeta con imágenes",
+            start_dir,
+        )
+        if dir_path:
+            self.load_target(Path(dir_path))
+
+    def save_file_as_dialog(self):
+        """
+        Save/export a copy of the current image to a new location.
+        """
+        if not self.images or self.current_index < 0:
+            self.toast.show_message("No hay ninguna imagen cargada")
+            return
+
+        current_path = self.images[self.current_index]
+        suggested_name = f"copia_{current_path.name}"
+        save_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Guardar imagen como...",
+            str(current_path.parent / suggested_name),
+            get_image_filter_string(),
+        )
+        if save_path:
+            try:
+                shutil.copy2(current_path, save_path)
+                self.toast.show_message(f"💾 Guardado: {Path(save_path).name}")
+            except Exception as e:
+                self.toast.show_message(f"❌ Error al guardar: {e}", duration_ms=2500)
+
+    def toggle_menubar(self):
+        """
+        Toggle menubar visibility (accessible via Ctrl+M).
+        """
+        is_visible = self.menuBar().isVisible()
+        self.menuBar().setVisible(not is_visible)
+        msg = "Menú: Oculto (Ctrl+M para mostrar)" if is_visible else "Menú: Visible"
+        self.toast.show_message(msg, duration_ms=1200)
+
+    def toggle_slideshow(self):
+        """
+        Start or stop automated slideshow playback.
+        """
+        if self._slideshow_timer and self._slideshow_timer.isActive():
+            self._slideshow_timer.stop()
+            self.toast.show_message("⏱️ Presentación detenida", duration_ms=1200)
+        else:
+            if not self._slideshow_timer:
+                self._slideshow_timer = QTimer(self)
+                self._slideshow_timer.setInterval(3000)
+                self._slideshow_timer.timeout.connect(self.next_image)
+            self._slideshow_timer.start()
+            self.toast.show_message("⏱️ Presentación iniciada (3s)", duration_ms=1200)
+
+    def show_shortcuts_dialog(self):
+        """
+        Display full keyboard shortcuts modal.
+        """
+        dlg = ShortcutsDialog(self)
+        dlg.exec()
+
+    def show_about_dialog(self):
+        """
+        Display about EBSV modal.
+        """
+        dlg = AboutDialog(self)
+        dlg.exec()
+
+    # --- Loading & Navigation ---
 
     def load_target(self, path: Path):
         """
@@ -252,7 +571,10 @@ class MainWindow(QMainWindow):
     def toggle_fullscreen(self):
         if self.isFullScreen():
             self.showNormal()
+            self.menuBar().setVisible(self._was_menubar_visible_before_fullscreen)
         else:
+            self._was_menubar_visible_before_fullscreen = self.menuBar().isVisible()
+            self.menuBar().setVisible(False)
             self.showFullScreen()
 
     def copy_to_clipboard(self):
@@ -273,7 +595,6 @@ class MainWindow(QMainWindow):
         # 2. Wayland wl-copy for native Wayland apps
         if shutil.which("wl-copy"):
             try:
-                # wl-copy with proper mimetype
                 mime = "image/png"
                 if current_path.suffix.lower() in (".jpg", ".jpeg"):
                     mime = "image/jpeg"
@@ -345,8 +666,9 @@ class MainWindow(QMainWindow):
         self._reposition_overlays()
 
     def _reposition_overlays(self):
-        # HUD at top-left with padding
-        self.hud.move(18, 18)
+        # Position HUD below menubar if menubar is visible
+        hud_y = self.menuBar().height() + 14 if self.menuBar().isVisible() else 18
+        self.hud.move(18, hud_y)
 
         # Toast notification centered near bottom
         tw = self.toast.width()

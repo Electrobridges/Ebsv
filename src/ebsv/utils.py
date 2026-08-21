@@ -62,3 +62,22 @@ def scan_images_in_directory(dir_path: Union[str, Path]) -> List[Path]:
 
     images.sort(key=natural_sort_key)
     return images
+
+
+def get_image_filter_string() -> str:
+    """
+    Returns a filter string for QFileDialog with supported image formats.
+    """
+    all_patterns = " ".join(f"*{ext}" for ext in sorted(SUPPORTED_EXTENSIONS))
+    return (
+        f"Formatos de imagen soportados ({all_patterns});;"
+        "PNG (*.png);;"
+        "JPEG (*.jpg *.jpeg *.jpe *.jfif);;"
+        "WebP (*.webp);;"
+        "GIF (*.gif);;"
+        "Bitmap (*.bmp *.dib);;"
+        "SVG (*.svg *.svgz);;"
+        "TIFF (*.tif *.tiff);;"
+        "Todos los archivos (*.*)"
+    )
+
