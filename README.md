@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🖼️ EBSV (ElectroBridges Solution Visor)
+# EBSV (ElectroBridges Solution Visor)
 
 **Visor de imágenes ultrarrápido, minimalista y acelerado por GPU desarrollado por Daniel Puentes (ElectroBridges) para Arch Linux y entornos Wayland (Hyprland).**
 
@@ -14,22 +14,31 @@
 
 ---
 
-## ✨ Características Principales
+## Capturas de Pantalla
 
-* ⚡ **Ultra Rápido y Acelerado por GPU**: Renderizado fluido a 60/120+ FPS mediante `QGraphicsView` con backend OpenGL.
-* 🧭 **Navegación Intuitiva**: Ordenación natural de archivos (`img1`, `img2`, `img10`) y precarga multihilo en segundo plano para transiciones instantáneas.
-* 🔍 **Zoom Inteligente al Cursor**: Zoom suave centrado en la posición exacta del cursor con rueda o teclado.
-* 📋 **Barra de Menú Moderna (Tema Oscuro Nord)**: Acceso rápido a todas las opciones (`Ctrl+M` para mostrar/ocultar).
-* 🔄 **Transformaciones al Vuelo**: Rotación en 90° (`r`/`R`), espejo horizontal (`m`) y volteo vertical (`v`).
-* 🎞️ **Soporte de Animaciones**: Reproducción y pausa de GIFs animados y WebP con la barra espaciadora (`Espacio` / `p`).
-* 📋 **Integración Wayland**: Copia instantánea al portapapeles nativo con `wl-copy` / Qt (`y` o `Ctrl+C`).
-* 🗑️ **Gestión de Archivos**: Eliminación segura / envío a la papelera con `d` o `Supr`.
-* 💡 **HUD Minimalista**: Overlay discreto con información de archivo, índice, resolución, tamaño y nivel de zoom (`i`).
-* 🪟 **Integración con Hyprland**: Reglas de ventana flotante centrada preconfiguradas.
+<!-- Puedes colocar tus capturas en docs/screenshots/ y enlazarlas aquí -->
+<div align="center">
+  <img src="docs/screenshots/preview.png" alt="EBSV Preview" width="850"/>
+</div>
 
 ---
 
-## ⌨️ Tabla de Atajos de Teclado y Ratón
+## Características Principales
+
+* **Ultra Rápido y Acelerado por GPU**: Renderizado fluido a 60/120+ FPS mediante `QGraphicsView` con backend OpenGL.
+* **Navegación Intuitiva**: Ordenación natural de archivos (`img1`, `img2`, `img10`) y precarga multihilo en segundo plano para transiciones instantáneas.
+* **Zoom Inteligente al Cursor**: Zoom suave centrado en la posición exacta del cursor con rueda o teclado.
+* **Barra de Menú Moderna (Tema Oscuro Nord)**: Acceso rápido a todas las opciones (`Ctrl+M` para mostrar/ocultar).
+* **Transformaciones al Vuelo**: Rotación en 90° (`r`/`R`), espejo horizontal (`m`) y volteo vertical (`v`).
+* **Soporte de Animaciones**: Reproducción y pausa de GIFs animados y WebP con la barra espaciadora (`Espacio` / `p`).
+* **Integración Wayland**: Copia instantánea al portapapeles nativo con `wl-copy` / Qt (`y` o `Ctrl+C`).
+* **Gestión de Archivos**: Eliminación segura / envío a la papelera con `d` o `Supr`.
+* **HUD Minimalista**: Overlay discreto con información de archivo, índice, resolución, tamaño y nivel de zoom (`i`).
+* **Integración con Hyprland**: Reglas de ventana flotante centrada preconfiguradas.
+
+---
+
+## Tabla de Atajos de Teclado y Ratón
 
 | Categoría | Acción | Atajos |
 | :--- | :--- | :--- |
@@ -56,7 +65,7 @@
 
 ---
 
-## 🚀 Instalación
+## Instalación
 
 ### Método 1: Instalador Rápido (Recomendado)
 
@@ -99,7 +108,7 @@ pip install .
 
 ---
 
-## 🖥️ Integración con Arch Linux y Hyprland
+## Integración con Arch Linux y Hyprland
 
 ### 1. Establecer EBSV como visor de imágenes predeterminado
 
@@ -120,7 +129,7 @@ windowrulev2 = size 1100 750, class:^(ebsv)$
 
 ---
 
-## 📖 Modo de Uso
+## Modo de Uso
 
 ```bash
 # Abrir una imagen específica
@@ -141,7 +150,7 @@ ebsv --no-gpu /ruta/a/imagen.png
 
 ---
 
-## 🗑️ Desinstalación
+## Desinstalación
 
 Para desinstalar EBSV limpiamente de tu sistema:
 
@@ -151,7 +160,7 @@ Para desinstalar EBSV limpiamente de tu sistema:
 
 ---
 
-## 🧪 Pruebas Automatizadas
+## Pruebas Automatizadas
 
 Para ejecutar la suite de pruebas unitarias:
 
@@ -165,6 +174,6 @@ pytest -v
 
 ---
 
-## 📄 Licencia
+## Licencia
 
 Este proyecto está bajo la licencia [MIT](LICENSE) © 2026 **Daniel Puentes (ElectroBridges)**.
