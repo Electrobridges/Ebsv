@@ -36,8 +36,13 @@ Construido con **Python + PyQt6** y aceleración por GPU (OpenGL viewport), ofre
 | **Copiar al portapapeles**| `y`, `Ctrl + C` |
 | **Mover a la papelera** | `d`, `Delete` |
 | **Mostrar / Ocultar HUD**| `i` |
+| **Mostrar / Ocultar Menú**| `Ctrl + M` |
+| **Abrir imagen / carpeta**| `Ctrl + O` / `Ctrl + Shift + O` |
+| **Guardar copia como...** | `Ctrl + S` |
+| **Presentación (Slideshow)**| `F5` |
+| **Ayuda (Atajos)** | `F1` o `?` |
 | **Pantalla completa** | `f`, `F11` |
-| **Salir** | `q`, `Escape` |
+| **Salir** | `q`, `Escape`, `Ctrl + Q` |
 
 ---
 
