@@ -40,6 +40,18 @@ SUPPORTED_EXTENSIONS = {
 
 ANIMATED_EXTENSIONS = {".gif", ".webp"}
 
+# Extensions whose raw bytes can be handed to wl-copy with a matching MIME type.
+# Anything else is left to the Qt clipboard, which offers the decoded image.
+CLIPBOARD_MIME_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".jpe": "image/jpeg",
+    ".jfif": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+}
+
 # Zoom constants
 ZOOM_FACTOR_IN = 1.20
 ZOOM_FACTOR_OUT = 1.0 / 1.20

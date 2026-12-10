@@ -34,7 +34,7 @@ try:
 except ImportError:
     HAS_SEND2TRASH = False
 
-from ebsv.constants import APP_NAME, APP_TITLE, APP_ID, SUPPORTED_EXTENSIONS
+from ebsv.constants import APP_NAME, APP_TITLE, APP_ID, SUPPORTED_EXTENSIONS, CLIPBOARD_MIME_TYPES
 from ebsv.image_loader import ImageLoader, ImageMetadata
 from ebsv.viewer import ImageViewer
 from ebsv.hud import HudOverlay, ToastNotification
@@ -595,15 +595,12 @@ class MainWindow(QMainWindow):
             clipboard.setImage(qimg)
 
         # 2. Wayland wl-copy for native Wayland apps
-        if shutil.which("wl-copy"):
+        # wl-copy passes the raw file bytes through, so it can only be used when
+        # the MIME type matches the file content; otherwise the receiving app
+        # would get, for example, BMP data labelled as image/png.
+        mime = CLIPBOARD_MIME_TYPES.get(current_path.suffix.lower())
+        if mime and shutil.which("wl-copy"):
             try:
-                mime = "image/png"
-                if current_path.suffix.lower() in (".jpg", ".jpeg"):
-                    mime = "image/jpeg"
-                elif current_path.suffix.lower() == ".webp":
-                    mime = "image/webp"
-                elif current_path.suffix.lower() == ".gif":
-                    mime = "image/gif"
                 subprocess.Popen(
                     ["wl-copy", "--type", mime],
                     stdin=open(current_path, "rb"),

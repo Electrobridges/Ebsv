@@ -69,3 +69,40 @@ def test_clipboard_copy(qapp, temp_images):
     clipboard = QApplication.clipboard()
     assert not clipboard.image().isNull()
     window.close()
+
+
+@pytest.mark.parametrize(
+    "name, expected_mime",
+    [
+        ("img.png", "image/png"),
+        ("img.jpg", "image/jpeg"),
+        ("img.jpeg", "image/jpeg"),
+        ("img.jpe", "image/jpeg"),
+        ("img.jfif", "image/jpeg"),
+        ("img.webp", "image/webp"),
+        ("img.gif", "image/gif"),
+        ("img.bmp", None),
+        ("img.tiff", None),
+        ("img.svg", None),
+    ],
+)
+def test_clipboard_wl_copy_mime_matches_file(qapp, tmp_path, monkeypatch, name, expected_mime):
+    image_path = tmp_path / name
+    if name.endswith(".svg"):
+        image_path.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>')
+    else:
+        Image.new("RGB", (10, 10), color="red").save(image_path)
+
+    calls = []
+    monkeypatch.setattr("ebsv.window.shutil.which", lambda cmd: f"/usr/bin/{cmd}")
+    monkeypatch.setattr("ebsv.window.subprocess.Popen", lambda *args, **kwargs: calls.append(args))
+
+    window = MainWindow(initial_path=image_path, enable_opengl=False)
+    window.copy_to_clipboard()
+    window.close()
+
+    if expected_mime is None:
+        assert calls == []
+    else:
+        assert len(calls) == 1
+        assert calls[0][0] == ["wl-copy", "--type", expected_mime]
