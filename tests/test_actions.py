@@ -2,9 +2,26 @@ import pytest
 from PIL import Image
 
 from PyQt6.QtWidgets import QApplication
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QMimeData, QPointF, Qt, QUrl
+from PyQt6.QtGui import QDropEvent
 
 from ebsv.window import MainWindow
+
+
+def _drop_url(window, url):
+    """Delivers a drop of a single URL to the window and returns the event."""
+    mime = QMimeData()
+    mime.setUrls([url])
+    # QDropEvent keeps a reference to the mime data, so both must outlive the call.
+    event = QDropEvent(
+        QPointF(0, 0),
+        Qt.DropAction.CopyAction,
+        mime,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    window.dropEvent(event)
+    return event
 
 
 @pytest.fixture(scope="session")
@@ -106,3 +123,44 @@ def test_clipboard_wl_copy_mime_matches_file(qapp, tmp_path, monkeypatch, name, 
     else:
         assert len(calls) == 1
         assert calls[0][0] == ["wl-copy", "--type", expected_mime]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/photo.png",
+        "ftp://example.com/photo.png",
+        "photo.png",
+        "file:",
+    ],
+)
+def test_drop_non_local_url_keeps_current_images(qapp, temp_images, tmp_path, monkeypatch, url):
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    Image.new("RGB", (10, 10), color="blue").save(cwd / "from_cwd.png")
+    monkeypatch.chdir(cwd)
+
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    assert [p.name for p in window.images] == ["img1.png", "img2.png"]
+
+    event = _drop_url(window, QUrl(url))
+
+    assert [p.name for p in window.images] == ["img1.png", "img2.png"]
+    assert not event.isAccepted()
+    window.close()
+
+
+def test_drop_local_file_loads_its_directory(qapp, temp_images, tmp_path):
+    other_dir = tmp_path / "other"
+    other_dir.mkdir()
+    dropped = other_dir / "dropped.png"
+    Image.new("RGB", (10, 10), color="blue").save(dropped)
+
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+
+    event = _drop_url(window, QUrl.fromLocalFile(str(dropped)))
+
+    assert window.images == [dropped.resolve()]
+    assert window.current_index == 0
+    assert event.isAccepted()
+    window.close()
