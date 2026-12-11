@@ -652,8 +652,11 @@ class MainWindow(QMainWindow):
 
     def dropEvent(self, event: QDropEvent):
         urls = event.mimeData().urls()
-        if urls:
-            first_path = Path(urls[0].toLocalFile())
+        # toLocalFile() returns an empty string for URLs that are not local files;
+        # Path("") would resolve to the current working directory.
+        local_file = urls[0].toLocalFile() if urls else ""
+        if local_file:
+            first_path = Path(local_file)
             if first_path.exists():
                 self.load_target(first_path)
                 event.acceptProposedAction()
