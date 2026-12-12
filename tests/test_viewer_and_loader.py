@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -62,6 +64,29 @@ def test_image_loader_animated(qapp, sample_images):
     assert meta.width == 50
     assert meta.height == 50
     loader.shutdown()
+
+
+def test_prefetch_caches_symlink_under_resolved_path(qapp, tmp_path):
+    real = tmp_path / "real.png"
+    Image.new("RGB", (20, 20), color="green").save(real)
+    link = tmp_path / "link.png"
+    link.symlink_to(real)
+
+    loader = ImageLoader()
+    try:
+        loader.prefetch_around([link], 0)
+
+        # The worker runs in a background thread, so wait for it to finish.
+        deadline = time.monotonic() + 5
+        while loader.cache.get(link.resolve()) is None and time.monotonic() < deadline:
+            time.sleep(0.01)
+
+        # load_image() looks the image up by its resolved path, so the prefetch
+        # must be stored under that key and not duplicated under the symlink.
+        assert loader.cache.get(link.resolve()) is not None
+        assert loader.cache.get(link) is None
+    finally:
+        loader.shutdown()
 
 
 def test_image_viewer_transformations(qapp, sample_images):

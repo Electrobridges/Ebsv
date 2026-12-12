@@ -195,7 +195,10 @@ class ImageLoader(QObject):
             indices_to_prefetch.append(idx)
 
         for idx in indices_to_prefetch:
-            path = file_list[idx]
+            # load_image() caches under the resolved path, so resolve here as well;
+            # otherwise a symlinked image is prefetched under a key that load_image()
+            # never looks up and gets decoded again when it is shown.
+            path = file_list[idx].resolve()
             if path.suffix.lower() not in ANIMATED_EXTENSIONS and self.cache.get(path) is None:
                 self._executor.submit(self._prefetch_worker, path)
 
