@@ -61,6 +61,20 @@ def test_zoom_and_hud_updates(qapp, temp_images):
     window.close()
 
 
+@pytest.mark.parametrize("message", ["OK", "Copiado al portapapeles"])
+def test_toast_is_centered_for_every_message(qapp, temp_images, message):
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    window.show()
+
+    window.toast.show_message(message)
+
+    # The toast is sized to its text, so it can only be centered once it has one.
+    toast = window.toast
+    assert toast.text() == message
+    assert toast.x() == (window.width() - toast.width()) // 2
+    window.close()
+
+
 def test_delete_action(qapp, temp_images):
     window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
     assert len(window.images) == 2
