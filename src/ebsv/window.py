@@ -304,6 +304,8 @@ class MainWindow(QMainWindow):
     def _setup_connections(self):
         self.viewer.zoom_changed.connect(self._on_zoom_changed)
         self.viewer.transform_changed.connect(self._on_transform_changed)
+        # The toast grows or shrinks with the text, so it has to be placed again.
+        self.toast.message_shown.connect(self._reposition_overlays)
 
     def _setup_shortcuts(self):
         # Vim & extra navigation shortcuts

@@ -5,7 +5,7 @@ HUD (Heads-Up Display) and toast notification overlays for EBSV.
 from __future__ import annotations
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve
+from PyQt6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve, pyqtSignal
 from PyQt6.QtWidgets import (
     QWidget,
     QLabel,
@@ -145,6 +145,10 @@ class ToastNotification(QLabel):
     (e.g., 'Copiado al portapapeles', 'Rotado 90°').
     """
 
+    # Emitted once the label has been resized to fit a new message, so the
+    # parent can place it again (the width depends on the text).
+    message_shown = pyqtSignal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
@@ -178,6 +182,7 @@ class ToastNotification(QLabel):
     def show_message(self, message: str, duration_ms: int = 1600):
         self.setText(message)
         self.adjustSize()
+        self.message_shown.emit()
         self.show()
         self._hide_timer.stop()
         self._anim.stop()
