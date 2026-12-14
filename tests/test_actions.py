@@ -99,6 +99,35 @@ def test_clipboard_copy(qapp, temp_images):
     
     clipboard = QApplication.clipboard()
     assert not clipboard.image().isNull()
+    assert window.toast.text() == "📋 Copiado al portapapeles"
+    window.close()
+
+
+@pytest.mark.parametrize("wl_copy", ["missing", "fails"])
+def test_clipboard_copy_reports_failure_when_nothing_is_copied(qapp, tmp_path, monkeypatch, wl_copy):
+    # Qt cannot decode this file, so neither the Qt clipboard nor wl-copy gets an image.
+    broken = tmp_path / "broken.png"
+    broken.write_text("not an image")
+
+    if wl_copy == "missing":
+        monkeypatch.setattr("ebsv.window.shutil.which", lambda cmd: None)
+    else:
+        def _raise(*args, **kwargs):
+            raise OSError("wl-copy failed")
+
+        monkeypatch.setattr("ebsv.window.shutil.which", lambda cmd: f"/usr/bin/{cmd}")
+        monkeypatch.setattr("ebsv.window.subprocess.Popen", _raise)
+
+    # Other tests leave an image in the clipboard, so start from an empty one.
+    clipboard = QApplication.clipboard()
+    clipboard.clear()
+
+    window = MainWindow(initial_path=broken, enable_opengl=False)
+    window.copy_to_clipboard()
+
+    assert clipboard.image().isNull()
+    assert window.toast.text() != "📋 Copiado al portapapeles"
+    assert "No se pudo copiar" in window.toast.text()
     window.close()
 
 
