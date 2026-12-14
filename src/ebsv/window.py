@@ -593,7 +593,8 @@ class MainWindow(QMainWindow):
         # 1. Qt Clipboard
         clipboard = QApplication.clipboard()
         qimg = QImage(str(current_path))
-        if not qimg.isNull():
+        copied = not qimg.isNull()
+        if copied:
             clipboard.setImage(qimg)
 
         # 2. Wayland wl-copy for native Wayland apps
@@ -609,10 +610,16 @@ class MainWindow(QMainWindow):
                     stderr=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                 )
+                copied = True
             except Exception:
                 pass
 
-        self.toast.show_message("📋 Copiado al portapapeles")
+        # Qt cannot decode every format the viewer supports (it falls back to
+        # Pillow), so an image can be on screen and still not be copyable.
+        if copied:
+            self.toast.show_message("📋 Copiado al portapapeles")
+        else:
+            self.toast.show_message("❌ No se pudo copiar la imagen", duration_ms=2500)
 
     def delete_current_image(self):
         """
