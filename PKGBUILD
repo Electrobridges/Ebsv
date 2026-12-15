@@ -17,17 +17,17 @@ source=("git+https://github.com/Electrobridges/Ebsv.git")
 sha256sums=('SKIP')
 
 pkgver() {
-    cd "${srcdir}/ebsv"
+    cd "${srcdir}/Ebsv"
     git describe --long --tags --always 2>/dev/null | sed 's/\([^-]*-g\)/r\1/;s/-/./g' || echo "0.1.0"
 }
 
 build() {
-    cd "${srcdir}/ebsv"
+    cd "${srcdir}/Ebsv"
     python -m build --wheel --no-isolation
 }
 
 package() {
-    cd "${srcdir}/ebsv"
+    cd "${srcdir}/Ebsv"
     python -m installer --destdir="${pkgdir}" dist/*.whl
 
     install -Dm644 ebsv.desktop "${pkgdir}/usr/share/applications/ebsv.desktop"
