@@ -72,7 +72,7 @@ Clona el repositorio y ejecuta el script de instalación automática:
 
 ```bash
 git clone https://github.com/Electrobridges/Ebsv.git
-cd ebsv
+cd Ebsv
 ./install.sh
 ```
 
@@ -89,7 +89,7 @@ El script se encarga de:
 
 ```bash
 git clone https://github.com/Electrobridges/Ebsv.git
-cd ebsv
+cd Ebsv
 makepkg -si
 ```
 
