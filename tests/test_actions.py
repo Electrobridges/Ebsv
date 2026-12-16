@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PyQt6.QtGui import QDropEvent
 
+from ebsv.constants import APP_TITLE
 from ebsv.window import MainWindow
 
 
@@ -72,6 +73,20 @@ def test_toast_is_centered_for_every_message(qapp, temp_images, message):
     toast = window.toast
     assert toast.text() == message
     assert toast.x() == (window.width() - toast.width()) // 2
+    window.close()
+
+
+def test_empty_directory_resets_title(qapp, temp_images, tmp_path):
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    assert "img1.png" in window.windowTitle()
+
+    window.load_target(empty_dir)
+
+    assert window.images == []
+    assert window.windowTitle() == APP_TITLE
     window.close()
 
 

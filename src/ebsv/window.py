@@ -444,7 +444,9 @@ class MainWindow(QMainWindow):
                 self._load_current()
             else:
                 self.current_index = -1
-                self.viewer.set_image(None)
+                # Same cleanup as when the last image is deleted: clear the
+                # viewer, hide the HUD and reset the title.
+                self._load_current()
                 self.toast.show_message("No se encontraron imágenes en el directorio")
         elif path.is_file():
             parent_dir = path.parent
