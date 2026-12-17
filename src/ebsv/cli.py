@@ -4,6 +4,7 @@ Command-line interface and entrypoint for EBSV.
 
 from __future__ import annotations
 import argparse
+import math
 import os
 import signal
 import sys
@@ -16,6 +17,32 @@ from ebsv import __version__, __app_name__
 from ebsv.constants import APP_TITLE, APP_ID
 from ebsv.window import MainWindow
 from ebsv.utils import get_app_icon
+
+
+# QTimer intervals are whole milliseconds kept in a 32-bit signed integer.
+_MIN_SLIDESHOW_SECONDS = 0.001
+_MAX_SLIDESHOW_SECONDS = (2**31 - 1) / 1000
+
+
+def _slideshow_seconds(value: str) -> float:
+    """argparse type for --slideshow: a number of seconds QTimer can honour.
+
+    Values <= 0 keep disabling the slideshow, as before.
+    """
+    try:
+        seconds = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid float value: {value!r}") from exc
+    if not math.isfinite(seconds) or seconds > _MAX_SLIDESHOW_SECONDS:
+        raise argparse.ArgumentTypeError(
+            f"must be a finite number of seconds, at most {_MAX_SLIDESHOW_SECONDS}"
+        )
+    if 0 < seconds < _MIN_SLIDESHOW_SECONDS:
+        raise argparse.ArgumentTypeError(
+            f"must be at least {_MIN_SLIDESHOW_SECONDS} seconds; "
+            "a smaller interval makes the timer fire without pause"
+        )
+    return seconds
 
 
 def parse_args(args=None):
@@ -43,10 +70,13 @@ def parse_args(args=None):
     parser.add_argument(
         "-s",
         "--slideshow",
-        type=float,
+        type=_slideshow_seconds,
         metavar="SECONDS",
         default=0.0,
-        help="Automatically advance to the next image every SECONDS seconds.",
+        help=(
+            "Automatically advance to the next image every SECONDS seconds "
+            f"(minimum {_MIN_SLIDESHOW_SECONDS})."
+        ),
     )
     parser.add_argument(
         "-v",
