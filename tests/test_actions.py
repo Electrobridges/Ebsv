@@ -118,6 +118,26 @@ def test_clipboard_copy(qapp, temp_images):
     window.close()
 
 
+def test_clipboard_copy_applies_exif_orientation(qapp, tmp_path):
+    # Cameras and phones store the frame sideways and tag it with an EXIF
+    # orientation. The viewer shows the upright image, so the clipboard has
+    # to carry the upright image as well.
+    photo = tmp_path / "photo.jpg"
+    image = Image.new("RGB", (40, 20), color="red")
+    exif = image.getexif()
+    exif[0x0112] = 6  # Orientation: rotate 90° clockwise to display
+    image.save(photo, "JPEG", exif=exif)
+
+    window = MainWindow(initial_path=photo, enable_opengl=False)
+    assert (window.current_meta.width, window.current_meta.height) == (20, 40)
+
+    window.copy_to_clipboard()
+
+    copied = QApplication.clipboard().image()
+    assert (copied.width(), copied.height()) == (20, 40)
+    window.close()
+
+
 @pytest.mark.parametrize("wl_copy", ["missing", "fails"])
 def test_clipboard_copy_reports_failure_when_nothing_is_copied(qapp, tmp_path, monkeypatch, wl_copy):
     # Qt cannot decode this file, so neither the Qt clipboard nor wl-copy gets an image.
