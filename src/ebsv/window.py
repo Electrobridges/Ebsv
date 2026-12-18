@@ -15,7 +15,7 @@ from PyQt6.QtGui import (
     QShortcut,
     QDragEnterEvent,
     QDropEvent,
-    QImage,
+    QImageReader,
     QAction,
     QIcon,
 )
@@ -594,7 +594,12 @@ class MainWindow(QMainWindow):
 
         # 1. Qt Clipboard
         clipboard = QApplication.clipboard()
-        qimg = QImage(str(current_path))
+        # The viewer applies the EXIF orientation (QImageReader.setAutoTransform),
+        # but QImage(path) does not, so copying would hand over the image
+        # sideways. Read it the same way the viewer does.
+        reader = QImageReader(str(current_path))
+        reader.setAutoTransform(True)
+        qimg = reader.read()
         copied = not qimg.isNull()
         if copied:
             clipboard.setImage(qimg)
