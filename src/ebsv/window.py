@@ -600,6 +600,12 @@ class MainWindow(QMainWindow):
         reader = QImageReader(str(current_path))
         reader.setAutoTransform(True)
         qimg = reader.read()
+        if qimg.isNull():
+            # Qt cannot decode every format the viewer supports (it falls back
+            # to Pillow), so ask the loader for the image that is on screen.
+            pixmap, _movie, _meta = self.loader.load_image(current_path)
+            if pixmap is not None:
+                qimg = pixmap.toImage()
         copied = not qimg.isNull()
         if copied:
             clipboard.setImage(qimg)
@@ -621,8 +627,8 @@ class MainWindow(QMainWindow):
             except Exception:
                 pass
 
-        # Qt cannot decode every format the viewer supports (it falls back to
-        # Pillow), so an image can be on screen and still not be copyable.
+        # Getting here means the file can no longer be decoded (or was removed
+        # after it was shown) and wl-copy was unavailable or failed.
         if copied:
             self.toast.show_message("📋 Copiado al portapapeles")
         else:

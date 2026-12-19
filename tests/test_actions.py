@@ -1,5 +1,5 @@
 import pytest
-from PIL import Image
+from PIL import Image, features
 
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import QMimeData, QPointF, Qt, QUrl
@@ -135,6 +135,29 @@ def test_clipboard_copy_applies_exif_orientation(qapp, tmp_path):
 
     copied = QApplication.clipboard().image()
     assert (copied.width(), copied.height()) == (20, 40)
+    window.close()
+
+
+@pytest.mark.skipif(not features.check("avif"), reason="Pillow cannot write AVIF")
+def test_clipboard_copy_uses_the_loader_fallback(qapp, tmp_path):
+    # Qt has no AVIF plugin, so the viewer can only show the image through the
+    # Pillow fallback. Copying has to hand over that same decoded image instead
+    # of failing on what is on screen.
+    photo = tmp_path / "photo.avif"
+    Image.new("RGB", (40, 20), color="red").save(photo, "AVIF")
+
+    window = MainWindow(initial_path=photo, enable_opengl=False)
+    assert window.current_meta.error is None
+
+    # Other tests leave an image in the clipboard, so start from an empty one.
+    clipboard = QApplication.clipboard()
+    clipboard.clear()
+
+    window.copy_to_clipboard()
+
+    copied = clipboard.image()
+    assert (copied.width(), copied.height()) == (40, 20)
+    assert window.toast.text() == "📋 Copiado al portapapeles"
     window.close()
 
 
