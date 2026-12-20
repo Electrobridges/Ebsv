@@ -172,6 +172,10 @@ class ToastNotification(QLabel):
 
         self._anim = QPropertyAnimation(self._opacity_effect, b"opacity")
         self._anim.setDuration(200)
+        # The fade-in and the fade-out share one animation, so both end with
+        # `finished`; the label is only hidden when a fade-out is what ended.
+        self._fading_out = False
+        self._anim.finished.connect(self._on_anim_finished)
 
         self._hide_timer = QTimer(self)
         self._hide_timer.setSingleShot(True)
@@ -184,6 +188,7 @@ class ToastNotification(QLabel):
         self.adjustSize()
         self.message_shown.emit()
         self.show()
+        self._fading_out = False
         self._hide_timer.stop()
         self._anim.stop()
         self._anim.setStartValue(self._opacity_effect.opacity())
@@ -192,8 +197,13 @@ class ToastNotification(QLabel):
         self._hide_timer.start(duration_ms)
 
     def _fade_out(self):
+        self._fading_out = True
         self._anim.stop()
         self._anim.setStartValue(self._opacity_effect.opacity())
         self._anim.setEndValue(0.0)
-        self._anim.finished.connect(self.hide)
         self._anim.start()
+
+    def _on_anim_finished(self):
+        if self._fading_out:
+            self._fading_out = False
+            self.hide()
