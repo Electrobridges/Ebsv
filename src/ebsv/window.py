@@ -319,8 +319,10 @@ class MainWindow(QMainWindow):
         self._bind_keys(["Shift+G"], self.last_image)
 
         # Zoom & Fit shortcuts
-        self._bind_keys(["+", "=", "Keypad_+"], lambda: self.viewer.zoom_in())
-        self._bind_keys(["-", "_", "Keypad_-"], lambda: self.viewer.zoom_out())
+        # The numeric keypad is covered by "+" and "-": Qt retries a match
+        # ignoring the keypad modifier.
+        self._bind_keys(["+", "="], lambda: self.viewer.zoom_in())
+        self._bind_keys(["-", "_"], lambda: self.viewer.zoom_out())
         self._bind_keys(["w"], self._fit_and_notify)
 
         # Actions & Shortcuts

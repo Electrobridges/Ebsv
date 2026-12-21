@@ -2,6 +2,7 @@ import pytest
 from PIL import Image
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QAction, QShortcut
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
@@ -62,3 +63,36 @@ def test_page_down_and_page_up_navigate(window):
 
     press(window, Qt.Key.Key_PageUp)
     assert window.current_index == 0
+
+
+@pytest.mark.parametrize("key, zooms_in", [(Qt.Key.Key_Plus, True), (Qt.Key.Key_Minus, False)])
+def test_keypad_plus_and_minus_zoom(window, key, zooms_in):
+    window.viewer.set_actual_size()
+
+    press(window, key, Qt.KeyboardModifier.KeypadModifier)
+
+    assert (window.viewer._current_zoom > 1.0) is zooms_in
+
+
+def test_every_shortcut_can_fire(window):
+    """No shortcut is registered twice or with a key Qt does not know.
+
+    Qt leaves an ambiguous shortcut alone (two entries for the same key
+    combination) and can never match an unknown key, so in both cases the
+    shortcut is silently dead.
+    """
+    sequences = [shortcut.key() for shortcut in window.findChildren(QShortcut)]
+    sequences += [
+        action.shortcut()
+        for action in window.findChildren(QAction)
+        if not action.shortcut().isEmpty()
+    ]
+    assert sequences
+
+    seen = set()
+    for sequence in sequences:
+        assert sequence.count() == 1
+        combination = sequence[0]
+        assert combination.key() != Qt.Key.Key_unknown, sequence.toString()
+        assert combination not in seen, sequence.toString()
+        seen.add(combination)
