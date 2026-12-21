@@ -312,10 +312,11 @@ class MainWindow(QMainWindow):
 
     def _setup_shortcuts(self):
         # Vim & extra navigation shortcuts
-        self._bind_keys(["l", "Page_Down", "j", "Down"], self.next_image)
-        self._bind_keys(["h", "Page_Up", "k", "Up", "BackSpace"], self.prev_image)
+        self._bind_keys(["l", "PgDown", "j", "Down"], self.next_image)
+        self._bind_keys(["h", "PgUp", "k", "Up", "BackSpace"], self.prev_image)
         self._bind_keys(["g"], self.first_image)
-        self._bind_keys(["G"], self.last_image)
+        # Same as with the rotate actions: "G" alone is the "g" key.
+        self._bind_keys(["Shift+G"], self.last_image)
 
         # Zoom & Fit shortcuts
         self._bind_keys(["+", "=", "Keypad_+"], lambda: self.viewer.zoom_in())
