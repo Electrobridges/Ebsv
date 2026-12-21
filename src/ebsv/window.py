@@ -232,7 +232,10 @@ class MainWindow(QMainWindow):
         menu_image.addAction(act_rot_cw)
 
         act_rot_ccw = QAction("↺  Rotar 90° en sentido antihorario", self)
-        act_rot_ccw.setShortcut(QKeySequence("R"))
+        # "r" and "R" are the same key for Qt (the case of a letter says nothing
+        # about Shift), so both actions would register the same shortcut and
+        # neither would fire: Qt reports an ambiguous overload and does nothing.
+        act_rot_ccw.setShortcut(QKeySequence("Shift+R"))
         act_rot_ccw.triggered.connect(self.viewer.rotate_ccw)
         menu_image.addAction(act_rot_ccw)
 
