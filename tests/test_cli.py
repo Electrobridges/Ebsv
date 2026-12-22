@@ -1,6 +1,8 @@
+import sys
+
 import pytest
 
-from ebsv.cli import parse_args
+from ebsv.cli import main, parse_args
 
 
 def test_cli_parse_defaults():
@@ -40,3 +42,39 @@ def test_cli_rejects_unusable_slideshow_intervals(value, message, capsys):
 @pytest.mark.parametrize("value", ["0.001", "2147483.647", "0", "-1"])
 def test_cli_accepts_slideshow_intervals(value):
     assert parse_args([f"--slideshow={value}"]).slideshow == float(value)
+
+
+def test_main_hands_the_slideshow_to_the_window(monkeypatch):
+    """--slideshow must start the window's own timer, the one F5 toggles.
+
+    A timer of its own would keep advancing images after F5 stopped the
+    slideshow, and F5 would start a second one on top of it.
+    """
+    started = []
+
+    class FakeWindow:
+        def __init__(self, **kwargs):
+            pass
+
+        def show(self):
+            pass
+
+        def start_slideshow(self, seconds):
+            started.append(seconds)
+
+    class FakeApp:
+        def __init__(self, argv):
+            pass
+
+        def __getattr__(self, name):
+            return lambda *args, **kwargs: 0
+
+    monkeypatch.setattr("ebsv.cli.QApplication", FakeApp)
+    monkeypatch.setattr("ebsv.cli.MainWindow", FakeWindow)
+    monkeypatch.setattr("ebsv.cli.get_app_icon", lambda: None)
+    monkeypatch.setattr(sys, "argv", ["ebsv", "--slideshow", "2.5"])
+
+    with pytest.raises(SystemExit):
+        main()
+
+    assert started == [2.5]

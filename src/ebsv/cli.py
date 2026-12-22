@@ -10,7 +10,6 @@ import signal
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication
 
 from ebsv import __version__, __app_name__
@@ -120,12 +119,10 @@ def main():
     else:
         window.show()
 
-    # Slideshow timer support
+    # Slideshow timer support. The window owns the timer, so F5 toggles the
+    # same slideshow this option starts.
     if args.slideshow > 0:
-        slideshow_timer = QTimer(window)
-        slideshow_timer.setInterval(int(args.slideshow * 1000))
-        slideshow_timer.timeout.connect(window.next_image)
-        slideshow_timer.start()
+        window.start_slideshow(args.slideshow)
 
     sys.exit(app.exec())
 
