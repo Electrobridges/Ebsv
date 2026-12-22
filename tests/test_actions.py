@@ -265,3 +265,36 @@ def test_drop_local_file_loads_its_directory(qapp, temp_images, tmp_path):
     assert window.current_index == 0
     assert event.isAccepted()
     window.close()
+
+
+def test_slideshow_started_with_f5_uses_three_seconds(qapp, temp_images):
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+
+    window.toggle_slideshow()
+    assert window._slideshow_timer.isActive()
+    assert window._slideshow_timer.interval() == 3000
+    assert "3s" in window.toast.text()
+
+    window.toggle_slideshow()
+    assert not window._slideshow_timer.isActive()
+    assert "detenida" in window.toast.text()
+    window.close()
+
+
+def test_slideshow_started_from_the_cli_is_toggled_by_f5(qapp, temp_images):
+    # What `ebsv --slideshow 0.5` does: the window owns the timer, so F5 has to
+    # stop that same slideshow and start it again at the same interval.
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    window.start_slideshow(0.5)
+    assert window._slideshow_timer.isActive()
+    assert window._slideshow_timer.interval() == 500
+
+    window.toggle_slideshow()
+    assert not window._slideshow_timer.isActive()
+    assert "detenida" in window.toast.text()
+
+    window.toggle_slideshow()
+    assert window._slideshow_timer.isActive()
+    assert window._slideshow_timer.interval() == 500
+    assert "0.5s" in window.toast.text()
+    window.close()

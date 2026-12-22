@@ -407,6 +407,21 @@ class MainWindow(QMainWindow):
         msg = "Menú: Oculto (Ctrl+M para mostrar)" if is_visible else "Menú: Visible"
         self.toast.show_message(msg, duration_ms=1200)
 
+    def start_slideshow(self, seconds: Optional[float] = None):
+        """
+        Starts the slideshow playback, without notification.
+
+        `seconds` sets the interval. Without it, the interval of a previous
+        slideshow is kept (3 seconds the first time).
+        """
+        if self._slideshow_timer is None:
+            self._slideshow_timer = QTimer(self)
+            self._slideshow_timer.setInterval(3000)
+            self._slideshow_timer.timeout.connect(self.next_image)
+        if seconds is not None:
+            self._slideshow_timer.setInterval(int(seconds * 1000))
+        self._slideshow_timer.start()
+
     def toggle_slideshow(self):
         """
         Start or stop automated slideshow playback.
@@ -415,12 +430,9 @@ class MainWindow(QMainWindow):
             self._slideshow_timer.stop()
             self.toast.show_message("⏱️ Presentación detenida", duration_ms=1200)
         else:
-            if not self._slideshow_timer:
-                self._slideshow_timer = QTimer(self)
-                self._slideshow_timer.setInterval(3000)
-                self._slideshow_timer.timeout.connect(self.next_image)
-            self._slideshow_timer.start()
-            self.toast.show_message("⏱️ Presentación iniciada (3s)", duration_ms=1200)
+            self.start_slideshow()
+            seconds = self._slideshow_timer.interval() / 1000
+            self.toast.show_message(f"⏱️ Presentación iniciada ({seconds:g}s)", duration_ms=1200)
 
     def show_shortcuts_dialog(self):
         """
