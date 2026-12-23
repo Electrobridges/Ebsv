@@ -4,7 +4,7 @@ from PIL import Image
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QAction, QShortcut
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QFileDialog
 
 from ebsv.window import MainWindow
 
@@ -74,6 +74,29 @@ def test_keypad_plus_and_minus_zoom(window, key, zooms_in):
     assert (window.viewer._current_zoom > 1.0) is zooms_in
 
 
+@pytest.mark.parametrize(
+    "modifiers",
+    [
+        Qt.KeyboardModifier.ControlModifier,
+        Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+    ],
+)
+def test_ctrl_s_saves_a_copy(window, monkeypatch, modifiers):
+    """Ctrl+S is the shortcut the README and the shortcuts dialog document."""
+    opened = []
+
+    def _record(*args, **kwargs):
+        opened.append(args)
+        return "", ""
+
+    # The action opens a real file dialog, which would block the test.
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(_record))
+
+    press(window, Qt.Key.Key_S, modifiers)
+
+    assert len(opened) == 1
+
+
 def test_every_shortcut_can_fire(window):
     """No shortcut is registered twice or with a key Qt does not know.
 
@@ -83,9 +106,9 @@ def test_every_shortcut_can_fire(window):
     """
     sequences = [shortcut.key() for shortcut in window.findChildren(QShortcut)]
     sequences += [
-        action.shortcut()
+        sequence
         for action in window.findChildren(QAction)
-        if not action.shortcut().isEmpty()
+        for sequence in action.shortcuts()
     ]
     assert sequences
 

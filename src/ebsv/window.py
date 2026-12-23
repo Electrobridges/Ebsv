@@ -158,7 +158,9 @@ class MainWindow(QMainWindow):
         menu_file.addAction(act_open_folder)
 
         act_save_as = QAction("💾  Guardar copia como...", self)
-        act_save_as.setShortcut(QKeySequence.StandardKey.SaveAs)  # Ctrl+Shift+S / Ctrl+S
+        # Ctrl+Shift+S is what the desktop convention gives for "Save as"; Ctrl+S
+        # is what the README and the shortcuts dialog tell users to press.
+        act_save_as.setShortcuts([QKeySequence.StandardKey.SaveAs, QKeySequence("Ctrl+S")])
         act_save_as.triggered.connect(self.save_file_as_dialog)
         menu_file.addAction(act_save_as)
 
