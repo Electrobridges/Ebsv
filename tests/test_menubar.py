@@ -54,6 +54,21 @@ def test_menubar_structure_and_actions(qapp, sample_image):
     window.close()
 
 
+def test_fullscreen_started_after_show_hides_and_restores_the_menubar(qapp, sample_image):
+    """The sequence main() uses for --fullscreen: show(), then toggle_fullscreen()."""
+    window = MainWindow(initial_path=sample_image, enable_opengl=False)
+    window.show()
+    window.toggle_fullscreen()
+    assert window.isFullScreen() is True
+    assert window.menuBar().isVisible() is False
+
+    window.toggle_fullscreen()
+    assert window.isFullScreen() is False
+    assert window.menuBar().isVisible() is True
+
+    window.close()
+
+
 def test_dialogs_instantiation(qapp):
     sc_dlg = ShortcutsDialog()
     assert sc_dlg.windowTitle() == "Atajos de Teclado - EBSV"

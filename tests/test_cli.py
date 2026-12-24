@@ -44,6 +44,45 @@ def test_cli_accepts_slideshow_intervals(value):
     assert parse_args([f"--slideshow={value}"]).slideshow == float(value)
 
 
+def test_main_fullscreen_goes_through_toggle_fullscreen(monkeypatch):
+    """--fullscreen must hide the menu bar, as F11 does.
+
+    showFullScreen() on its own leaves the menu bar on top of the image, and
+    toggle_fullscreen() only remembers the menu bar it saw while it was visible.
+    """
+    calls = []
+
+    class FakeWindow:
+        def __init__(self, **kwargs):
+            pass
+
+        def show(self):
+            calls.append("show")
+
+        def showFullScreen(self):
+            calls.append("showFullScreen")
+
+        def toggle_fullscreen(self):
+            calls.append("toggle_fullscreen")
+
+    class FakeApp:
+        def __init__(self, argv):
+            pass
+
+        def __getattr__(self, name):
+            return lambda *args, **kwargs: 0
+
+    monkeypatch.setattr("ebsv.cli.QApplication", FakeApp)
+    monkeypatch.setattr("ebsv.cli.MainWindow", FakeWindow)
+    monkeypatch.setattr("ebsv.cli.get_app_icon", lambda: None)
+    monkeypatch.setattr(sys, "argv", ["ebsv", "--fullscreen"])
+
+    with pytest.raises(SystemExit):
+        main()
+
+    assert calls == ["show", "toggle_fullscreen"]
+
+
 def test_main_hands_the_slideshow_to_the_window(monkeypatch):
     """--slideshow must start the window's own timer, the one F5 toggles.
 
