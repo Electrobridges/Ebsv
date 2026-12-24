@@ -114,10 +114,12 @@ def main():
 
     window = MainWindow(initial_path=target_path, enable_opengl=not args.no_gpu)
 
+    window.show()
     if args.fullscreen:
-        window.showFullScreen()
-    else:
-        window.show()
+        # showFullScreen() on its own leaves the menu bar on top of the image;
+        # toggle_fullscreen() is what hides it. It has to run after show(), so
+        # it sees the menu bar visible and restores it when fullscreen is left.
+        window.toggle_fullscreen()
 
     # Slideshow timer support. The window owns the timer, so F5 toggles the
     # same slideshow this option starts.
