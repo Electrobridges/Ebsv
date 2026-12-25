@@ -705,6 +705,12 @@ class MainWindow(QMainWindow):
                 return
         super().dropEvent(event)
 
+    def closeEvent(self, event):
+        # The executor threads are not daemons, so every prefetch still queued
+        # would keep the process alive after the window is closed.
+        self.loader.shutdown()
+        super().closeEvent(event)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self._reposition_overlays()
