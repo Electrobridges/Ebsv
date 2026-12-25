@@ -1,3 +1,6 @@
+import threading
+import time
+
 import pytest
 from PIL import Image, features
 
@@ -6,6 +9,7 @@ from PyQt6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PyQt6.QtGui import QDropEvent
 
 from ebsv.constants import APP_TITLE
+from ebsv.image_loader import ImageLoader
 from ebsv.window import MainWindow
 
 
@@ -106,6 +110,31 @@ def test_delete_action(qapp, temp_images):
     assert window.current_index == -1
 
     window.close()
+
+
+def test_closing_the_window_cancels_queued_prefetches(qapp, tmp_path, monkeypatch):
+    for i in range(6):
+        Image.new("RGB", (40, 40), color="green").save(tmp_path / f"img{i}.png")
+
+    started = []
+    release = threading.Event()
+
+    def slow_worker(self, path):
+        started.append(path)
+        release.wait(5)
+
+    monkeypatch.setattr(ImageLoader, "_prefetch_worker", slow_worker)
+
+    # Opening the folder queues the prefetch of the five images around the first
+    # one: two start on the executor threads and three wait for a free one.
+    window = MainWindow(initial_path=tmp_path, enable_opengl=False)
+    window.close()
+    release.set()
+    time.sleep(0.5)
+
+    # Only the two workers that were already running may decode; the rest are
+    # dropped, instead of keeping the process alive until they finish.
+    assert len(started) <= 2
 
 
 def test_clipboard_copy(qapp, temp_images):

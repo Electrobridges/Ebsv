@@ -217,4 +217,6 @@ class ImageLoader(QObject):
             pass
 
     def shutdown(self):
-        self._executor.shutdown(wait=False)
+        # cancel_futures drops the prefetches that have not started yet; without
+        # it the interpreter waits for the whole queue before exiting.
+        self._executor.shutdown(wait=False, cancel_futures=True)
