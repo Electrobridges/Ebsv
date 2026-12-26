@@ -4,6 +4,7 @@ Image loading, caching, and prefetching module for EBSV.
 
 from __future__ import annotations
 import collections
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Optional, Tuple
@@ -46,25 +47,33 @@ class ImageCache:
     def __init__(self, capacity: int = 16):
         self.capacity = capacity
         self._cache: collections.OrderedDict[Path, Tuple[QImage, ImageMetadata]] = collections.OrderedDict()
+        # The main thread and the prefetch threads share this cache. Without the
+        # lock an eviction can land between the membership check and the lookup
+        # in get(), and the KeyError aborts the app from a navigation slot.
+        self._lock = threading.Lock()
 
     def get(self, path: Path) -> Optional[Tuple[QImage, ImageMetadata]]:
-        if path in self._cache:
-            self._cache.move_to_end(path)
-            return self._cache[path]
-        return None
+        with self._lock:
+            if path in self._cache:
+                self._cache.move_to_end(path)
+                return self._cache[path]
+            return None
 
     def put(self, path: Path, qimg: QImage, meta: ImageMetadata):
-        if path in self._cache:
-            self._cache.move_to_end(path)
-        self._cache[path] = (qimg, meta)
-        if len(self._cache) > self.capacity:
-            self._cache.popitem(last=False)
+        with self._lock:
+            if path in self._cache:
+                self._cache.move_to_end(path)
+            self._cache[path] = (qimg, meta)
+            if len(self._cache) > self.capacity:
+                self._cache.popitem(last=False)
 
     def remove(self, path: Path):
-        self._cache.pop(path, None)
+        with self._lock:
+            self._cache.pop(path, None)
 
     def clear(self):
-        self._cache.clear()
+        with self._lock:
+            self._cache.clear()
 
 
 class ImageLoader(QObject):

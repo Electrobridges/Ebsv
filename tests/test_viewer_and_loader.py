@@ -1,3 +1,5 @@
+import collections
+import threading
 import time
 
 import pytest
@@ -5,9 +7,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from PyQt6.QtWidgets import QApplication
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtGui import QImage, QPixmap
 
-from ebsv.image_loader import ImageLoader
+from ebsv.image_loader import ImageCache, ImageLoader, ImageMetadata
 from ebsv.viewer import ImageViewer
 from ebsv.window import MainWindow
 
@@ -87,6 +89,43 @@ def test_prefetch_caches_symlink_under_resolved_path(qapp, tmp_path):
         assert loader.cache.get(link) is None
     finally:
         loader.shutdown()
+
+
+def test_image_cache_get_survives_concurrent_eviction():
+    """
+    A prefetch thread can evict the key get() is about to return. Without a
+    lock the eviction lands between the membership check and the lookup, and
+    the KeyError aborts the app from a navigation slot.
+    """
+
+    class EvictingDict(collections.OrderedDict):
+        go = threading.Event()
+        evicted = threading.Event()
+
+        def __contains__(self, key):
+            hit = super().__contains__(key)
+            if hit and not self.go.is_set():
+                self.go.set()  # let the other thread evict the key
+                self.evicted.wait(0.2)  # times out when get() holds the lock
+            return hit
+
+    cache = ImageCache(capacity=1)
+    cache._cache = EvictingDict()
+    qimg = QImage(2, 2, QImage.Format.Format_RGB32)
+    first, second = Path("first.png"), Path("second.png")
+    cache.put(first, qimg, ImageMetadata(path=first))
+
+    def evict():
+        EvictingDict.go.wait(1)
+        cache.put(second, qimg, ImageMetadata(path=second))
+        EvictingDict.evicted.set()
+
+    thread = threading.Thread(target=evict)
+    thread.start()
+    try:
+        assert cache.get(first) is not None
+    finally:
+        thread.join()
 
 
 def test_image_viewer_transformations(qapp, sample_images):
