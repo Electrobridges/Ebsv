@@ -1,3 +1,4 @@
+import os
 import threading
 import time
 
@@ -91,6 +92,73 @@ def test_empty_directory_resets_title(qapp, temp_images, tmp_path):
 
     assert window.images == []
     assert window.windowTitle() == APP_TITLE
+    window.close()
+
+
+@pytest.fixture
+def locked_dir(tmp_path):
+    """Creates a directory with the given mode and restores it afterwards.
+
+    `populate` runs before the mode is applied, while the directory can still
+    be written to.
+    """
+    created = []
+
+    def _create(name, mode, populate=None):
+        path = tmp_path / name
+        path.mkdir()
+        if populate is not None:
+            populate(path)
+        path.chmod(mode)
+        created.append(path)
+        return path
+
+    yield _create
+    for path in created:
+        path.chmod(0o755)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every directory")
+def test_unreadable_directory_is_not_reported_as_empty(qapp, temp_images, locked_dir):
+    locked = locked_dir("locked", 0o000, lambda d: (d / "a.png").touch())
+
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    window.load_target(locked)
+
+    assert window.images == []
+    assert window.current_index == -1
+    assert window.windowTitle() == APP_TITLE
+    assert "No se pudo leer el directorio" in window.toast.text()
+    window.close()
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every directory")
+def test_path_that_cannot_be_examined_is_reported(qapp, temp_images, locked_dir):
+    # Without search permission on the folder, even stat() on the file fails
+    # and is_dir()/is_file() raise instead of answering False.
+    locked = locked_dir("locked", 0o000, lambda d: (d / "a.png").touch())
+
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    window.load_target(locked / "a.png")
+
+    assert "img1.png" in window.windowTitle()  # the previous image is kept
+    assert "No se pudo acceder a la ruta" in window.toast.text()
+    window.close()
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every directory")
+def test_image_in_unreadable_folder_is_shown_alone(qapp, locked_dir):
+    # The folder can be entered but not listed: the chosen image still opens.
+    noread = locked_dir(
+        "noread",
+        0o111,
+        lambda d: Image.new("RGB", (40, 40), color="blue").save(d / "c.png"),
+    )
+
+    window = MainWindow(initial_path=noread / "c.png", enable_opengl=False)
+
+    assert [p.name for p in window.images] == ["c.png"]
+    assert "c.png" in window.windowTitle()
     window.close()
 
 
