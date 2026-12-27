@@ -44,21 +44,21 @@ def is_supported_image(path: Union[str, Path]) -> bool:
 def scan_images_in_directory(dir_path: Union[str, Path]) -> List[Path]:
     """
     Scan a directory for all supported image files, sorted naturally.
+
+    Raises OSError (for example PermissionError) when the directory cannot be
+    read, so that callers can tell an unreadable directory from an empty one.
     """
     p = Path(dir_path).resolve()
     if not p.is_dir():
         return []
 
     images = []
-    try:
-        with os.scandir(p) as it:
-            for entry in it:
-                if entry.is_file() and not entry.name.startswith("."):
-                    ext = os.path.splitext(entry.name)[1].lower()
-                    if ext in SUPPORTED_EXTENSIONS:
-                        images.append(Path(entry.path))
-    except (PermissionError, OSError):
-        return []
+    with os.scandir(p) as it:
+        for entry in it:
+            if entry.is_file() and not entry.name.startswith("."):
+                ext = os.path.splitext(entry.name)[1].lower()
+                if ext in SUPPORTED_EXTENSIONS:
+                    images.append(Path(entry.path))
 
     images.sort(key=natural_sort_key)
     return images

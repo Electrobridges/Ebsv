@@ -457,8 +457,25 @@ class MainWindow(QMainWindow):
         Loads a single image or scans a directory, setting current index accordingly.
         """
         path = path.resolve()
-        if path.is_dir():
-            self.images = scan_images_in_directory(path)
+        try:
+            is_dir = path.is_dir()
+            is_file = path.is_file()
+        except OSError as e:
+            # A parent directory without search permission makes stat() fail,
+            # and is_dir()/is_file() raise instead of answering False.
+            self.toast.show_message(f"❌ No se pudo acceder a la ruta: {e}", duration_ms=2500)
+            return
+
+        if is_dir:
+            try:
+                self.images = scan_images_in_directory(path)
+            except OSError as e:
+                # An unreadable directory is not an empty one.
+                self.images = []
+                self.current_index = -1
+                self._load_current()
+                self.toast.show_message(f"❌ No se pudo leer el directorio: {e}", duration_ms=2500)
+                return
             if self.images:
                 self.current_index = 0
                 self._load_current()
@@ -468,9 +485,13 @@ class MainWindow(QMainWindow):
                 # viewer, hide the HUD and reset the title.
                 self._load_current()
                 self.toast.show_message("No se encontraron imágenes en el directorio")
-        elif path.is_file():
+        elif is_file:
             parent_dir = path.parent
-            self.images = scan_images_in_directory(parent_dir)
+            try:
+                self.images = scan_images_in_directory(parent_dir)
+            except OSError:
+                # Without read access to the folder only the chosen image is listed.
+                self.images = []
             try:
                 self.current_index = self.images.index(path)
             except ValueError:

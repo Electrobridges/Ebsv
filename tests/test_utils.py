@@ -1,4 +1,8 @@
+import os
 from pathlib import Path
+
+import pytest
+
 from ebsv.utils import natural_sort_key, format_file_size, is_supported_image, scan_images_in_directory
 
 
@@ -34,3 +38,17 @@ def test_scan_images_in_directory(tmp_path):
     images = scan_images_in_directory(tmp_path)
     names = [p.name for p in images]
     assert names == ["a1.png", "a2.jpg", "a10.jpg"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every directory")
+def test_scan_images_in_directory_raises_when_unreadable(tmp_path):
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    (locked / "a.png").touch()
+    locked.chmod(0o000)
+    try:
+        # An unreadable directory must not look like an empty one.
+        with pytest.raises(PermissionError):
+            scan_images_in_directory(locked)
+    finally:
+        locked.chmod(0o755)
