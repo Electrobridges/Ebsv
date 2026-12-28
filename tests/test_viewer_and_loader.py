@@ -68,6 +68,118 @@ def test_image_loader_animated(qapp, sample_images):
     loader.shutdown()
 
 
+def _record_submissions(loader):
+    """
+    Replaces the executor's submit() with one that only records what would run,
+    so that a test can look at the queue while every task is still pending.
+    """
+    queued = []
+    loader._executor.submit = lambda worker, path: queued.append(path)
+    return queued
+
+
+def _make_pngs(tmp_path, count):
+    paths = []
+    for i in range(count):
+        path = tmp_path / f"img{i}.png"
+        Image.new("RGB", (20, 20), color="green").save(path)
+        paths.append(path)
+    return paths
+
+
+def test_prefetch_queues_each_image_once_in_a_short_folder(qapp, tmp_path):
+    """
+    With fewer images than the prefetch window the indices wrap around and
+    point at the same file several times; it has to be queued only once.
+    """
+    paths = _make_pngs(tmp_path, 3)
+
+    loader = ImageLoader()
+    try:
+        loader.load_image(paths[0])  # the current image is already cached
+        queued = _record_submissions(loader)
+
+        loader.prefetch_around(paths, 0)
+
+        # Ahead: 1, 2, 0 (cached). Behind: 2, 1.
+        assert sorted(queued) == sorted([paths[1].resolve(), paths[2].resolve()])
+    finally:
+        loader.shutdown()
+
+
+def test_prefetch_does_not_queue_an_image_that_is_still_being_decoded(qapp, tmp_path):
+    """
+    Stepping to the next image moves the prefetch window over images whose
+    decode is still queued or running. Queueing them again would leave the
+    workers decoding copies instead of the images further ahead.
+    """
+    paths = _make_pngs(tmp_path, 10)
+
+    loader = ImageLoader()
+    try:
+        queued = _record_submissions(loader)
+
+        loader.prefetch_around(paths, 0)  # 1, 2, 3, 9, 8
+        loader.prefetch_around(paths, 1)  # 2, 3, 4, 0, 9: only 4 and 0 are new
+
+        assert len(queued) == len(set(queued)) == 7
+        assert paths[4].resolve() in queued
+    finally:
+        loader.shutdown()
+
+
+def test_prefetch_queues_an_image_again_once_its_worker_is_done(qapp, tmp_path):
+    """
+    A path leaves the pending set when its worker finishes, so an image that
+    could not be decoded is retried instead of being skipped forever.
+    """
+    # Not really PNGs: both decoders fail, so nothing ends up in the cache.
+    paths = []
+    for i in range(3):
+        path = tmp_path / f"broken{i}.png"
+        path.write_text("not an image")
+        paths.append(path)
+
+    loader = ImageLoader()
+    try:
+        submitted = []
+        real_submit = loader._executor.submit
+
+        def counting_submit(worker, path):
+            submitted.append(path)
+            return real_submit(worker, path)
+
+        loader._executor.submit = counting_submit
+
+        # The workers hold at the gate, so that none of them can finish (and
+        # free its path) while a prefetch call is still going through the list.
+        gate = threading.Event()
+        real_worker = loader._prefetch_worker
+
+        def gated_worker(path):
+            gate.wait(5)
+            real_worker(path)
+
+        loader._prefetch_worker = gated_worker
+
+        loader.prefetch_around(paths, 0)
+        assert len(submitted) == 3
+
+        gate.set()
+        # The workers run in background threads, so wait for them to finish.
+        deadline = time.monotonic() + 5
+        while loader._pending and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert not loader._pending
+
+        gate = threading.Event()
+        loader.prefetch_around(paths, 0)
+        assert len(submitted) == 6
+        gate.set()
+    finally:
+        loader.shutdown()
+
+
 def test_prefetch_caches_symlink_under_resolved_path(qapp, tmp_path):
     real = tmp_path / "real.png"
     Image.new("RGB", (20, 20), color="green").save(real)
