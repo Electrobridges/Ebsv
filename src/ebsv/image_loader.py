@@ -87,6 +87,12 @@ class ImageLoader(QObject):
         super().__init__(parent)
         self.cache = ImageCache(capacity=20)
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="ebsv_prefetch")
+        # Paths queued or being decoded right now. The cache only tells what has
+        # already been decoded, so without this set the same image is queued
+        # again every time it falls in the prefetch window while it is still
+        # being decoded, and the workers spend their time on copies.
+        self._pending: set[Path] = set()
+        self._pending_lock = threading.Lock()
 
     def load_image(self, path: Path) -> Tuple[Optional[QPixmap], Optional[QMovie], ImageMetadata]:
         """
@@ -209,6 +215,10 @@ class ImageLoader(QObject):
             # never looks up and gets decoded again when it is shown.
             path = file_list[idx].resolve()
             if path.suffix.lower() not in ANIMATED_EXTENSIONS and self.cache.get(path) is None:
+                with self._pending_lock:
+                    if path in self._pending:
+                        continue
+                    self._pending.add(path)
                 self._executor.submit(self._prefetch_worker, path)
 
     def _prefetch_worker(self, path: Path):
@@ -224,6 +234,11 @@ class ImageLoader(QObject):
                 self.image_prefetched.emit(str(path))
         except Exception:
             pass
+        finally:
+            # The path can be queued again once the worker is done with it; a
+            # failed decode leaves nothing in the cache to stop a retry.
+            with self._pending_lock:
+                self._pending.discard(path)
 
     def shutdown(self):
         # cancel_futures drops the prefetches that have not started yet; without
