@@ -720,7 +720,14 @@ class MainWindow(QMainWindow):
         local_file = urls[0].toLocalFile() if urls else ""
         if local_file:
             first_path = Path(local_file)
-            if first_path.exists():
+            try:
+                exists = first_path.exists()
+            except OSError:
+                # A parent directory without search permission makes stat() fail,
+                # and exists() raises instead of answering False (Python 3.10-3.13).
+                # The drop is ignored, as with a file that is not there.
+                exists = False
+            if exists:
                 self.load_target(first_path)
                 event.acceptProposedAction()
                 return

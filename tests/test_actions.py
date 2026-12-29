@@ -348,6 +348,21 @@ def test_drop_non_local_url_keeps_current_images(qapp, temp_images, tmp_path, mo
     window.close()
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every directory")
+def test_drop_of_path_that_cannot_be_examined_is_ignored(qapp, temp_images, locked_dir):
+    # Without search permission on the folder, even stat() on the file fails and
+    # exists() raises instead of answering False (Python 3.10-3.13).
+    locked = locked_dir("locked", 0o000, lambda d: (d / "a.png").touch())
+
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+
+    event = _drop_url(window, QUrl.fromLocalFile(str(locked / "a.png")))
+
+    assert [p.name for p in window.images] == ["img1.png", "img2.png"]
+    assert not event.isAccepted()
+    window.close()
+
+
 def test_drop_local_file_loads_its_directory(qapp, temp_images, tmp_path):
     other_dir = tmp_path / "other"
     other_dir.mkdir()
