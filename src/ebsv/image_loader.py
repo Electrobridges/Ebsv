@@ -100,7 +100,14 @@ class ImageLoader(QObject):
         If static, returns (QPixmap, None, meta).
         """
         path = path.resolve()
-        file_size = path.stat().st_size if path.exists() else 0
+        try:
+            file_size = path.stat().st_size
+        except OSError:
+            # exists() only suppresses some OSErrors before Python 3.14, so it
+            # can raise from a navigation slot (the app aborts), and the file
+            # can vanish between exists() and stat(). A missing size is not
+            # worth an abort: the decoders below report the real problem.
+            file_size = 0
         ext = path.suffix.lower()
 
         # Check for animated format
