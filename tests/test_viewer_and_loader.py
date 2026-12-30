@@ -1,4 +1,5 @@
 import collections
+import os
 import threading
 import time
 
@@ -66,6 +67,56 @@ def test_image_loader_animated(qapp, sample_images):
     assert meta.width == 50
     assert meta.height == 50
     loader.shutdown()
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every directory")
+def test_image_loader_reports_an_error_when_the_folder_stops_being_searchable(qapp, tmp_path):
+    folder = tmp_path / "imgs"
+    folder.mkdir()
+    first = folder / "a.png"
+    second = folder / "b.png"
+    Image.new("RGB", (10, 10), color="red").save(first)
+    Image.new("RGB", (10, 10), color="blue").save(second)
+
+    loader = ImageLoader()
+    loader.load_image(first)  # listed and cached while the folder was reachable
+    folder.chmod(0)
+    try:
+        # Navigating to an image whose folder can no longer be searched must
+        # end in an error the window can show, not in an exception.
+        pixmap, movie, meta = loader.load_image(second)
+    finally:
+        folder.chmod(0o700)
+        loader.shutdown()
+
+    assert pixmap is None
+    assert movie is None
+    assert meta.error
+    assert meta.file_size == 0
+
+
+def test_image_loader_survives_a_file_that_vanishes_between_exists_and_stat(qapp, sample_images, monkeypatch):
+    target = sample_images[0].resolve()
+    real_exists, real_stat = Path.exists, Path.stat
+
+    def exists(self):
+        return True if self == target else real_exists(self)
+
+    def stat(self, *args, **kwargs):
+        if self == target:
+            raise FileNotFoundError(2, "No such file or directory", str(self))
+        return real_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "exists", exists)
+    monkeypatch.setattr(Path, "stat", stat)
+
+    loader = ImageLoader()
+    pixmap, movie, meta = loader.load_image(target)
+    loader.shutdown()
+
+    assert pixmap is not None and not pixmap.isNull()
+    assert meta.error is None
+    assert meta.file_size == 0
 
 
 def _record_submissions(loader):
