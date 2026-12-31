@@ -27,6 +27,7 @@ SUPPORTED_EXTENSIONS = {
     ".pnm",
     ".xbm",
     ".xpm",
+    ".tga",
     # Modern and animated formats
     ".gif",
     ".avif",

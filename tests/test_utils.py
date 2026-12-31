@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from ebsv.utils import natural_sort_key, format_file_size, is_supported_image, scan_images_in_directory
 
@@ -38,6 +39,13 @@ def test_scan_images_in_directory(tmp_path):
     images = scan_images_in_directory(tmp_path)
     names = [p.name for p in images]
     assert names == ["a1.png", "a2.jpg", "a10.jpg"]
+
+
+def test_scan_images_in_directory_lists_tga(tmp_path):
+    # ebsv.desktop advertises image/x-tga, so a TGA has to show up with its folder.
+    Image.new("RGB", (4, 3), color="red").save(tmp_path / "a.tga")
+
+    assert [p.name for p in scan_images_in_directory(tmp_path)] == ["a.tga"]
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root can read every directory")

@@ -58,6 +58,22 @@ def test_image_loader_static(qapp, sample_images):
     loader.shutdown()
 
 
+def test_image_loader_static_tga(qapp, tmp_path):
+    # The desktop entry offers EBSV as a handler for image/x-tga.
+    path = tmp_path / "img.tga"
+    Image.new("RGB", (8, 6), color="red").save(path)
+
+    loader = ImageLoader()
+    pixmap, movie, meta = loader.load_image(path)
+
+    assert pixmap is not None
+    assert not pixmap.isNull()
+    assert movie is None
+    assert (meta.width, meta.height) == (8, 6)
+    assert meta.error is None
+    loader.shutdown()
+
+
 def test_image_loader_animated(qapp, sample_images):
     loader = ImageLoader()
     pixmap, movie, meta = loader.load_image(sample_images[2])
