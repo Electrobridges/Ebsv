@@ -7,9 +7,11 @@ import pytest
 from pathlib import Path
 from PIL import Image, ImageDraw
 
+from PyQt6.QtCore import QPoint, QPointF, Qt
 from PyQt6.QtWidgets import QApplication
-from PyQt6.QtGui import QImage, QPixmap
+from PyQt6.QtGui import QImage, QMouseEvent, QPixmap, QWheelEvent
 
+from ebsv.constants import ZOOM_FACTOR_IN, ZOOM_FACTOR_OUT
 from ebsv.image_loader import ImageCache, ImageLoader, ImageMetadata
 from ebsv.viewer import ImageViewer
 from ebsv.window import MainWindow
@@ -334,6 +336,95 @@ def test_image_viewer_transformations(qapp, sample_images):
     viewer.set_actual_size()
     assert viewer._current_zoom == 1.0
     assert viewer._fit_mode is False
+
+
+@pytest.fixture
+def zoomed_viewer(qapp, tmp_path):
+    """A shown viewer with an image larger than its viewport, at 100 % zoom."""
+    image_path = tmp_path / "big.png"
+    Image.new("RGB", (2000, 1500), color="red").save(image_path)
+
+    viewer = ImageViewer(enable_opengl=False)
+    viewer.resize(400, 300)
+    viewer.show()
+    viewer.set_image(QPixmap(str(image_path)))
+    viewer.set_actual_size()
+    QApplication.processEvents()
+    yield viewer
+    viewer.close()
+
+
+def _wheel(viewer, pos, angle_delta):
+    """Delivers one wheel notch (120 = zoom in, -120 = zoom out) at `pos`."""
+    viewer.wheelEvent(
+        QWheelEvent(
+            QPointF(pos),
+            QPointF(viewer.mapToGlobal(pos)),
+            QPoint(0, 0),
+            QPoint(0, angle_delta),
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+            Qt.ScrollPhase.NoScrollPhase,
+            False,
+        )
+    )
+
+
+def _drag(viewer, button, positions):
+    """Presses `button` at the first position, moves through the rest, releases."""
+
+    def _event(kind, pos, pressed):
+        return QMouseEvent(
+            kind,
+            QPointF(pos),
+            QPointF(viewer.mapToGlobal(pos)),
+            button,
+            pressed,
+            Qt.KeyboardModifier.NoModifier,
+        )
+
+    viewer.mousePressEvent(_event(QMouseEvent.Type.MouseButtonPress, positions[0], button))
+    for pos in positions[1:]:
+        viewer.mouseMoveEvent(_event(QMouseEvent.Type.MouseMove, pos, button))
+    viewer.mouseReleaseEvent(
+        _event(QMouseEvent.Type.MouseButtonRelease, positions[-1], Qt.MouseButton.NoButton)
+    )
+
+
+def test_wheel_zoom_keeps_the_point_under_the_cursor(zoomed_viewer):
+    viewer = zoomed_viewer
+    zoom = viewer._current_zoom
+
+    # Off-centre: the view has to follow the cursor instead of scaling around
+    # its own centre. The image is larger than the viewport, so the view can
+    # always follow: zooming in, or one notch out, never reaches its edge.
+    cursor = QPoint(120, 90)
+    anchor = viewer.mapToScene(cursor)
+    for _ in range(3):
+        _wheel(viewer, cursor, 120)
+    assert viewer._current_zoom == pytest.approx(zoom * ZOOM_FACTOR_IN**3)
+    assert viewer._fit_mode is False
+    assert (viewer.mapToScene(cursor) - anchor).manhattanLength() < 0.5
+
+    _wheel(viewer, cursor, -120)
+    assert viewer._current_zoom == pytest.approx(zoom * ZOOM_FACTOR_IN**3 * ZOOM_FACTOR_OUT)
+    assert (viewer.mapToScene(cursor) - anchor).manhattanLength() < 0.5
+
+
+@pytest.mark.parametrize("button", [Qt.MouseButton.LeftButton, Qt.MouseButton.MiddleButton])
+def test_drag_pans_the_image_by_the_drag_distance(zoomed_viewer, button):
+    viewer = zoomed_viewer
+    anchor = QPoint(200, 150)
+    before = viewer.mapToScene(anchor)
+
+    _drag(viewer, button, [QPoint(200, 150), QPoint(170, 120), QPoint(140, 100)])
+
+    # At 100 % zoom one pixel dragged is one pixel of the image, and the image
+    # follows the cursor: the point that was under the anchor has moved with it.
+    moved = viewer.mapToScene(anchor) - before
+    assert moved.x() == pytest.approx(60, abs=0.5)
+    assert moved.y() == pytest.approx(50, abs=0.5)
+    assert viewer._is_panning is False
 
 
 def test_main_window_navigation(qapp, sample_images):
