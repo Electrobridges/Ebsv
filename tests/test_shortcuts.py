@@ -85,16 +85,17 @@ def test_ctrl_s_saves_a_copy(window, monkeypatch, modifiers):
     """Ctrl+S is the shortcut the README and the shortcuts dialog document."""
     opened = []
 
-    def _record(*args, **kwargs):
-        opened.append(args)
-        return "", ""
+    def _record(dialog):
+        opened.append(dialog)
+        return 0  # cancelled, so nothing is written
 
     # The action opens a real file dialog, which would block the test.
-    monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(_record))
+    monkeypatch.setattr(QFileDialog, "exec", _record)
 
     press(window, Qt.Key.Key_S, modifiers)
 
     assert len(opened) == 1
+    assert opened[0].acceptMode() == QFileDialog.AcceptMode.AcceptSave
 
 
 def test_every_shortcut_can_fire(window):

@@ -5,8 +5,8 @@ import time
 import pytest
 from PIL import Image, features
 
-from PyQt6.QtWidgets import QApplication
-from PyQt6.QtCore import QMimeData, QPointF, Qt, QUrl
+from PyQt6.QtWidgets import QApplication, QFileDialog, QLineEdit, QMessageBox
+from PyQt6.QtCore import QMimeData, QPointF, QTimer, Qt, QUrl
 from PyQt6.QtGui import QDropEvent
 
 from ebsv.constants import APP_TITLE
@@ -409,4 +409,113 @@ def test_slideshow_started_from_the_cli_is_toggled_by_f5(qapp, temp_images):
     assert window._slideshow_timer.isActive()
     assert window._slideshow_timer.interval() == 500
     assert "0.5s" in window.toast.text()
+    window.close()
+
+
+def _drive_save_dialog(monkeypatch, typed_name, replace=False):
+    """
+    Types `typed_name` in the real "Guardar imagen como..." dialog and clicks
+    Save (`typed_name=None` cancels instead). Returns the texts of the
+    overwrite confirmations that Qt showed, answered with Yes if `replace`.
+    """
+    prompts = []
+
+    def fake_exec(dialog):
+        if typed_name is None:
+            return 0
+        dialog.findChild(QLineEdit).setText(typed_name)
+
+        # Qt asks about overwriting from accept(), with a message box of its
+        # own that no Python patch reaches: answer it from the event loop that
+        # the box opens, and stop the timer so it cannot answer anything else.
+        timer = QTimer()
+
+        def answer():
+            box = QApplication.activeModalWidget()
+            if isinstance(box, QMessageBox):
+                timer.stop()
+                prompts.append(box.text())
+                button = QMessageBox.StandardButton.Yes if replace else QMessageBox.StandardButton.No
+                box.button(button).click()
+
+        timer.setInterval(20)
+        timer.timeout.connect(answer)
+        timer.start()
+        try:
+            dialog.accept()
+        finally:
+            timer.stop()
+        return dialog.result()
+
+    # The static helper would open a modal dialog that nothing can answer; it
+    # also returns the name as typed, without any default suffix.
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName", staticmethod(lambda *args, **kwargs: (typed_name, ""))
+    )
+    monkeypatch.setattr(QFileDialog, "exec", fake_exec)
+    return prompts
+
+
+def test_save_as_adds_the_original_extension_when_none_is_typed(qapp, temp_images, monkeypatch):
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    _drive_save_dialog(monkeypatch, "copia")
+
+    window.save_file_as_dialog()
+
+    # A copy saved without extension is not listed when its folder is opened.
+    folder = temp_images[0].parent
+    assert not (folder / "copia").exists()
+    assert (folder / "copia.png").read_bytes() == temp_images[0].read_bytes()
+    assert window.toast.text() == "💾 Guardado: copia.png"
+    window.close()
+
+
+def test_save_as_keeps_the_typed_extension(qapp, temp_images, monkeypatch):
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    prompts = _drive_save_dialog(monkeypatch, "copia.jpg")
+
+    window.save_file_as_dialog()
+
+    folder = temp_images[0].parent
+    assert (folder / "copia.jpg").read_bytes() == temp_images[0].read_bytes()
+    assert prompts == []
+    window.close()
+
+
+def test_save_as_asks_before_replacing_a_file_with_the_added_extension(qapp, temp_images, monkeypatch):
+    # The dialog only asks about the name as typed ("copia", which does not
+    # exist). Once the extension is added, "copia.png" is the file that would
+    # be written, so Qt has to ask about that one too.
+    existing = temp_images[0].parent / "copia.png"
+    existing.write_bytes(b"EXISTENTE")
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    prompts = _drive_save_dialog(monkeypatch, "copia", replace=False)
+
+    window.save_file_as_dialog()
+
+    assert len(prompts) == 1 and "copia.png" in prompts[0]
+    assert existing.read_bytes() == b"EXISTENTE"
+    assert not (temp_images[0].parent / "copia").exists()
+    window.close()
+
+
+def test_save_as_replaces_a_file_with_the_added_extension_when_accepted(qapp, temp_images, monkeypatch):
+    existing = temp_images[0].parent / "copia.png"
+    existing.write_bytes(b"EXISTENTE")
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    _drive_save_dialog(monkeypatch, "copia", replace=True)
+
+    window.save_file_as_dialog()
+
+    assert existing.read_bytes() == temp_images[0].read_bytes()
+    window.close()
+
+
+def test_save_as_cancelled_writes_nothing(qapp, temp_images, monkeypatch):
+    window = MainWindow(initial_path=temp_images[0], enable_opengl=False)
+    _drive_save_dialog(monkeypatch, None)
+
+    window.save_file_as_dialog()
+
+    assert sorted(p.name for p in temp_images[0].parent.iterdir()) == ["img1.png", "img2.png"]
     window.close()
