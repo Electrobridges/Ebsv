@@ -387,18 +387,28 @@ class MainWindow(QMainWindow):
 
         current_path = self.images[self.current_index]
         suggested_name = f"copia_{current_path.name}"
-        save_path, _ = QFileDialog.getSaveFileName(
+        dialog = QFileDialog(
             self,
             "Guardar imagen como...",
-            str(current_path.parent / suggested_name),
+            str(current_path.parent),
             get_image_filter_string(),
         )
-        if save_path:
-            try:
-                shutil.copy2(current_path, save_path)
-                self.toast.show_message(f"💾 Guardado: {Path(save_path).name}")
-            except Exception as e:
-                self.toast.show_message(f"❌ Error al guardar: {e}", duration_ms=2500)
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        dialog.selectFile(suggested_name)
+        # The copy keeps the bytes of the original, so a name typed without an
+        # extension gets the original's. Without this the copy is saved without
+        # one and the folder scan does not list it. Qt asks before replacing a
+        # file that already has the final name.
+        dialog.setDefaultSuffix(current_path.suffix.lstrip("."))
+        if not dialog.exec() or not dialog.selectedFiles():
+            return
+
+        save_path = dialog.selectedFiles()[0]
+        try:
+            shutil.copy2(current_path, save_path)
+            self.toast.show_message(f"💾 Guardado: {Path(save_path).name}")
+        except Exception as e:
+            self.toast.show_message(f"❌ Error al guardar: {e}", duration_ms=2500)
 
     def toggle_menubar(self):
         """
